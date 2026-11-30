@@ -838,13 +838,13 @@
   "showWeekNumber": false,
   "soundNewNotification": false,
   "spotlightSectionViewModes": {
-    "apps": "list"
+    "apps": "grid"
   },
   "springBounce": 1,
   "terminalsAlwaysDark": true,
   "touchpadAccelProfile": "default",
   "touchpadNaturalScroll": false,
-  "touchpadScrollFactor": 1.0,
+  "touchpadScrollFactor": 1,
   "useAutoLocation": true,
   "useFahrenheit": true
 }

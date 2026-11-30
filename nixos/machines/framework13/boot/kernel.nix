@@ -48,31 +48,47 @@ in
     }
   ];
 
-  # MT7925 (RZ717) power-management workaround. The card wedges in a low-power
-  # PCIe state across suspend/resume: on wake it either faults the AMD data
-  # fabric (sync flood reset, reason 0x08000800) or is left unresponsive so the
-  # next probe fails ("mt7925e: driver own failed", error -5) until a full
+  # MT7925 (RZ717) power-management workaround — DORMANT while the Intel AX210
+  # is installed (mt7925e never loads, so this is a no-op). The MT7925 wedges in
+  # a low-power PCIe state across suspend/resume: on wake it either faults the
+  # AMD data fabric (sync flood reset, reason 0x08000800) or is left unresponsive
+  # so the next probe fails ("mt7925e: driver own failed", error -5) until a full
   # power-off. Disabling the card's ASPM keeps it out of the L1.2 state that
-  # leaves it stuck. See https://community.frame.work/t/83690
+  # leaves it stuck. Keep this in case the MT7925 is ever reinstalled. See
+  # notes/wifi-card-history.md and https://community.frame.work/t/83690
   boot.extraModprobeConfig = ''
     options mt7925e disable_aspm=1
   '';
+
+  # AX210 (iwlwifi) s2idle resume failure — NOT fixable with d3cold_allowed=0.
+  # After a long suspend (especially while on USB-C power) the Wi-Fi slot's PCIe
+  # link can fail to retrain on resume: PCI reads return 0x5a5a5a5a, iwlwifi
+  # logs "Failed to start RT ucode: -110", and only a reboot recovers. This is a
+  # Framework/AMD EC bug (root port 0000:02.3 fails to retrain), not a card or
+  # driver issue, and it hits any card in the slot. Ruled-out workarounds:
+  # d3cold_allowed=0 (also reported to BREAK wakes on this board), pcie_aspm=off,
+  # pcie_port_pm=off, PCI remove/rescan. RTC-timer wakes and battery wakes are
+  # unaffected — only USB-C power + a manual wake fails (~50%). No fix as of BIOS
+  # 04.02 (latest, 2026-06-09). See notes/wifi-card-history.md and
+  # https://github.com/FrameworkComputer/SoftwareFirmwareIssueTracker/issues/283
 
   # Safety net for a marginal WiFi card. A bad card/slot contact can make the
   # driver fault during probe and trigger an AMD data-fabric sync flood that
   # resets the machine in a loop ~5s into boot (reset reason 0x08000800), with no
   # way back into the OS. This specialisation adds a systemd-boot entry
-  # ("... (no-wifi)") that blacklists both in-tree WiFi drivers — mt7925e (the
-  # RZ717/MT7925) and ath12k (the QCNCM865) — so if the normal entry is looping we
-  # can still boot and reseat/replace the card. Normal boots are unaffected and
-  # keep WiFi. Note: this only helps because the fault is triggered by the driver
-  # probing the card — a fault during PCIe enumeration itself can't be prevented
-  # from software.
+  # ("... (no-wifi)") that blacklists every in-tree WiFi driver this box has
+  # used — mt7925e (RZ717/MT7925), ath12k (QCNCM865) and iwlwifi (the current
+  # AX210) — so if the normal entry is looping we can still boot and
+  # reseat/replace the card. Normal boots are unaffected and keep WiFi. Note:
+  # this only helps because the fault is triggered by the driver probing the
+  # card — a fault during PCIe enumeration itself can't be prevented from
+  # software.
   specialisation.no-wifi.configuration = {
     system.nixos.tags = [ "no-wifi" ];
     boot.blacklistedKernelModules = [
       "mt7925e" "mt7925_common" "mt792x_lib" "mt76_connac_lib" "mt76"
       "ath12k_wifi7" "ath12k"
+      "iwlmvm" "iwlwifi"
     ];
     boot.extraModprobeConfig = ''
       install mt7925e /bin/false
@@ -82,6 +98,8 @@ in
       install mt76 /bin/false
       install ath12k_wifi7 /bin/false
       install ath12k /bin/false
+      install iwlmvm /bin/false
+      install iwlwifi /bin/false
     '';
   };
 }
