@@ -17,6 +17,11 @@ let
     lockBeforeSuspend = true;
     acSuspendTimeout = 900; # seconds; 15 min (old hypridle idle timeout)
     batterySuspendTimeout = 900;
+
+    # Power-menu actions run on a single click instead of hold-to-confirm.
+    # (lock/restart are already immediate regardless; this makes suspend,
+    # reboot, poweroff, etc. fire without holding.)
+    powerActionConfirm = false;
   };
 in
 {
