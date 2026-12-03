@@ -813,6 +813,7 @@
   "osdPowerProfileEnabled": true,
   "padHours12Hour": false,
   "popupTransparency": 0.9,
+  "powerActionConfirm": false,
   "powerMenuDefaultAction": "suspend",
   "radiusStrength": 15,
   "registryThemeVariants": {

@@ -58,6 +58,14 @@ in
   # notes/wifi-card-history.md and https://community.frame.work/t/83690
   boot.extraModprobeConfig = ''
     options mt7925e disable_aspm=1
+    # AX210 (iwlwifi) EXPERIMENTAL — test whether disabling the firmware debug
+    # collection stops the resume crash from hard-freezing the system. On the
+    # D3cold failure (0x5a5a5a5a) the driver calls iwl_fw_dbg_collect_sync to dump
+    # debug data while holding the wiphy mutex, which deadlocks everything. With
+    # enable_ini=0 the INI debug TLV is off, so it may fail fast instead — turning
+    # a hard freeze into "Wi-Fi dead but system alive". Doesn't fix the underlying
+    # root-port bug. See notes/wifi-card-history.md.
+    options iwlwifi enable_ini=0
   '';
 
   # AX210 (iwlwifi) s2idle resume failure — NOT fixable with d3cold_allowed=0.

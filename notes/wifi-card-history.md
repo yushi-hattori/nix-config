@@ -1,16 +1,16 @@
 # Framework 13 (AMD AI 300) Wi-Fi card history
 
 Three cards have been through this box, each failing a different way on Linux.
-Final state (2026-11-24): the **Intel AX210** is installed and is the only one
-that works well. Reboot-and-test notes are in
-`nixos/machines/framework13/boot/kernel.nix`.
+Final state (2026-12-01): back on the **MediaTek MT7925** — stable with
+`disable_aspm=1`, throughput random but ~387 Mbps when healthy. Reboot-and-test
+notes are in `nixos/machines/framework13/boot/kernel.nix`.
 
 ## The three cards
 
 | Card | Driver | Failure on this box | Outcome |
 |------|--------|--------------------|---------|
-| MediaTek MT7925 (RZ717) — shipped | `mt7925e` | Random throughput collapse: negotiates a full link (5 GHz / 648 Mbit/s) but intermittently delivers 7–45 Mbit/s, occasionally 400. Firmware wedges into a degraded state until Wi-Fi is toggled/reloaded. Also a boot "driver own failed" wedge. | Reverted away from |
-| Intel AX210 | `iwlwifi` | `s2idle` resume deadlock: `ADVANCED_SYSASSERT` firmware crash → whole-system freeze (older kernels + firmware). | **Current — fixed & working** |
+| MediaTek MT7925 (RZ717) — shipped | `mt7925e` | Random throughput collapse: negotiates a full link (5 GHz / 648 Mbit/s) but intermittently delivers 7–45 Mbit/s, occasionally 400. Firmware wedges into a degraded state until Wi-Fi is toggled/reloaded. Also a boot "driver own failed" wedge. | **Current (2026-12-01) — stable with `disable_aspm=1`, ~387 Mbps when healthy** |
+| Intel AX210 | `iwlwifi` | `s2idle` resume crash: `0x5a5a5a5a` / `ADVANCED_SYSASSERT` on wake (AC *and* battery), sometimes hard-freezes the system, needs force shutdown. Also triggered an AMD data-fabric sync-flood (`0x08000800`) reboot loop at boot init. | Reverted away from (2026-12-01) |
 | Qualcomm QCNCM865 | `ath12k` | Boot-time AMD data-fabric sync flood (reset `0x08000800`) that reboot-loops the machine. | Reverted away from |
 
 ## Resolution
@@ -39,14 +39,20 @@ https://github.com/FrameworkComputer/SoftwareFirmwareIssueTracker/issues/283
 
 - **Trigger**: suspend on **USB-C power**, then wake by keyboard/power/lid
   (~50% failure). RTC-timer wakes and battery wakes are unaffected.
+- **2026-11-30**: also reproduced **on battery** — clean resume (338 ms), then the
+  card crashed ~90 s later. So the trigger is broader than USB-C power.
 - **Ruled out**: `d3cold_allowed=0` (also reported to *break* wakes on this
   board), `pcie_aspm=off`, `pcie_port_pm=off`, PCI remove/rescan. Only a reboot
   recovers the card.
 - **Status**: no fix as of BIOS 04.02 (latest, 2026-06-09). The `STATUS_SUSPENDED`
-  driver fix stopped the old whole-system *freeze*; this one leaves the system
-  alive but Wi-Fi dead.
+  driver fix stopped the old whole-system *freeze*; this one can still freeze the
+  system (the `iwl_fw_dbg_collect_sync` deadlock) or just leave Wi-Fi dead.
+- **Experiment (2026-11-30)**: `options iwlwifi enable_ini=0` in
+  `kernel.nix` — disables firmware debug collection, hoping to turn the hard
+  freeze into "Wi-Fi dead but system alive". Unverified.
 - **Practical mitigation**: unplug USB-C before suspending, or accept the
-  occasional reboot. Watch for a future BIOS update.
+  occasional reboot. Watch for a future BIOS update (skip 4.03 beta — no rollback,
+  and it broke the `00:02.3` root port for non-shipping cards).
 
 ## Key numbers (same spot, same AP)
 
