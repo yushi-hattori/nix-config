@@ -6,6 +6,11 @@ theme "catppuccin-mocha"
 // etc.). Requires the host terminal to support it (ghostty does). Needs a
 // zellij restart.
 support_kitty_graphics_protocol true
+// Copy selections directly to the Wayland clipboard with wl-copy instead of
+// the default OSC 52 escape sequence. T3 Code's terminal doesn't handle OSC 52,
+// so copy-on-select silently fails there; wl-copy works regardless of the host
+// terminal's OSC 52 support. (Needs wl-clipboard on PATH.)
+copy_command "wl-copy"
 ui {
     pane_frames {
         rounded_corners true

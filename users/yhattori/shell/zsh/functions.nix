@@ -74,6 +74,7 @@
       echo "  uphm             rebuild home-manager (runs dms-pull + openchamber-pull first)"
       echo "  upall           upfw + uphm"
       echo "  update-bios     fwupdmgr update"
+      echo "  update-t3code-nightly  bump T3 Code to the latest nightly (script)"
     }
   '';
 }

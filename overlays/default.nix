@@ -12,4 +12,5 @@
   yazi-latest = import ./yazi-latest.nix;
   qtengine = import ./qtengine.nix;
   xwayland-satellite-dark = import ./xwayland-satellite-dark.nix;
+  t3code-nightly = import ./t3code-nightly.nix;
 }

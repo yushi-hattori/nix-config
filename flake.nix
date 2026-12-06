@@ -96,6 +96,7 @@
               overlays.zellij-latest
               overlays.yazi-latest
               overlays.qtengine
+              overlays.t3code-nightly
               inputs.antigravity-nix.overlays.default
             ];
           };

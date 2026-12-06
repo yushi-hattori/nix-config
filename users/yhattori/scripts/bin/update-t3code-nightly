@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""update-t3code-nightly — bump T3 Code to the latest nightly release and rebuild.
+
+Finds the newest nightly tag on GitHub, updates the vendored overlay
+(overlays/t3code-nightly/), re-bakes the three fixed-output hashes (src,
+pnpmDeps, cargoHash) by building until nix stops reporting mismatches, then runs
+`home-manager switch` so the new build is live.
+
+Usage:
+  update-t3code-nightly [--no-switch]
+
+Pass --no-switch to bump + verify the build without switching.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+CONFIG_DIR = os.environ.get("NIX_CONFIG_DIR", os.path.expanduser("~/nix-config"))
+UNWRAPPED = os.path.join(CONFIG_DIR, "overlays", "t3code-nightly", "unwrapped.nix")
+RESMON = os.path.join(CONFIG_DIR, "overlays", "t3code-nightly", "resource-monitor.nix")
+HOME_TARGET = "yhattori@framework13"  # homeConfigurations."yhattori@framework13"
+
+FAKE = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+VERSION_RE = re.compile(r'version = "([^"]+)"')
+SRC_HASH_RE = re.compile(r'(tag = "v\$\{finalAttrs\.version\}";\s*\n\s*hash = ")[^"]*(")')
+PNPM_HASH_RE = re.compile(r'(fetcherVersion = 4;\s*\n\s*hash = ")[^"]*(")')
+CARGO_HASH_RE = re.compile(r'(cargoHash = ")[^"]*(")')
+GOT_RE = re.compile(
+    r"hash mismatch in fixed-output derivation '(/nix/store/[^']+)':.*?got:\s+(sha256-[A-Za-z0-9+/=]+)",
+    re.DOTALL,
+)
+
+
+def run(*args: str, check: bool = True, capture: bool = True) -> subprocess.CompletedProcess:
+    kw = {}
+    if capture:
+        kw["capture_output"] = True
+        kw["text"] = True
+    return subprocess.run(args, check=check, **kw)
+
+
+def _sort_key(tag: str) -> tuple:
+    # v0.1.14-nightly.20261203.5637 -> (0, 1, 14, 20261203, 5637)
+    m = re.match(r"v(\d+)\.(\d+)\.(\d+)-nightly\.(\d+)\.(\d+)", tag)
+    return tuple(int(x) for x in m.groups()) if m else (0, 0, 0, 0, 0)
+
+
+def latest_nightly_tag() -> str:
+    try:
+        r = run("curl", "-fsSL", "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=50")
+        for rel in json.loads(r.stdout):
+            tag = rel.get("tag_name", "")
+            if rel.get("prerelease") and "-nightly." in tag:
+                return tag
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        pass
+    # fallback: git ls-remote tags, newest by parsed version
+    r = run("git", "ls-remote", "--tags", "https://github.com/pingdotgg/t3code", "refs/tags/*nightly*")
+    tags = [ln.split("\t")[-1].removeprefix("refs/tags/") for ln in r.stdout.splitlines()]
+    tags = [t for t in tags if "-nightly." in t]
+    if not tags:
+        sys.exit("no nightly release found (GitHub API and git ls-remote both failed)")
+    return max(tags, key=_sort_key)
+
+
+def main() -> None:
+    os.chdir(CONFIG_DIR)
+    switch = "--no-switch" not in sys.argv[1:]
+
+    tag = latest_nightly_tag()
+    version = tag.removeprefix("v")
+
+    text = open(UNWRAPPED).read()
+    cur = VERSION_RE.search(text)
+    if cur and cur.group(1) == version:
+        print(f"already at {version}")
+        return
+
+    print(f"bumping t3code -> {version}")
+
+    # src hash: deterministic prefetch of the release tarball
+    url = f"https://github.com/pingdotgg/t3code/archive/refs/tags/{tag}.tar.gz"
+    src_hash = json.loads(run("nix", "store", "prefetch-file", "--unpack", "--json", url).stdout)["hash"]
+    print(f"src      -> {src_hash}")
+
+    # write version + src hash, reset the two build-time hashes to a placeholder
+    text = VERSION_RE.sub(lambda _: f'version = "{version}"', text, count=1)
+    text = SRC_HASH_RE.sub(lambda _: f"\\1{src_hash}\\2", text, count=1)
+    text = PNPM_HASH_RE.sub(lambda _: f"\\1{FAKE}\\2", text, count=1)
+    open(UNWRAPPED, "w").write(text)
+
+    rmon = CARGO_HASH_RE.sub(lambda _: f"\\1{FAKE}\\2", open(RESMON).read(), count=1)
+    open(RESMON, "w").write(rmon)
+
+    # re-bake pnpmDeps + cargoHash by building until nix stops reporting mismatches
+    while True:
+        p = run("nix", "build", "--no-link",
+                f'.#homeConfigurations."{HOME_TARGET}".activationPackage',
+                check=False)
+        out = p.stdout + p.stderr
+        m = GOT_RE.search(out)
+        if p.returncode == 0 and not m:
+            print("build OK")
+            break
+        if not m:
+            print(out)
+            sys.exit("build failed (no hash mismatch to apply; see above)")
+        drv, got = m.group(1), m.group(2)
+        if "pnpm-deps" in drv:
+            t = open(UNWRAPPED).read()
+            open(UNWRAPPED, "w").write(PNPM_HASH_RE.sub(lambda _: f"\\1{got}\\2", t, count=1))
+            print(f"pnpmDeps -> {got}")
+        elif "resource-monitor" in drv or "vendor-staging" in drv:
+            t = open(RESMON).read()
+            open(RESMON, "w").write(CARGO_HASH_RE.sub(lambda _: f"\\1{got}\\2", t, count=1))
+            print(f"cargoHash -> {got}")
+        else:
+            print(out)
+            sys.exit(f"unrecognized fixed-output derivation: {drv}")
+
+    print(f"done — t3code now at {version} (git diff overlays/t3code-nightly/)")
+
+    if switch:
+        print("running home-manager switch ...")
+        run("home-manager", "switch", "--flake", f".#{HOME_TARGET}", capture=False)
+        print("switched.")
+    else:
+        print(f"run `home-manager switch --flake .#{HOME_TARGET}` (or `uphm`) to install.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,8 @@
 # scripts — custom bin scripts.
 #
 # Sources ./bin into ~/.local/bin (on PATH). Individual scripts:
-#   fif, fkill, git-reset, ocr, cd-to-project, pull-all, screen-recorder.
+#   fif, fkill, git-reset, ocr, cd-to-project, pull-all, screen-recorder,
+#   update-t3code-nightly.
 { pkgs, ... }:
 {
   home.file = {
