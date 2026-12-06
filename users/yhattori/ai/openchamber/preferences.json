@@ -136,9 +136,10 @@
       "value": []
     },
     "recentEfforts": {
-      "updatedAt": 1792867097347,
+      "updatedAt": 1796289409284,
       "value": {
         "deepseek/deepseek-flash": [
+          "high",
           "default"
         ],
         "deepseek/deepseek-v4-pro": [
@@ -147,7 +148,7 @@
       }
     },
     "recentModels": {
-      "updatedAt": 1793917736046,
+      "updatedAt": 1796289450760,
       "value": [
         {
           "modelID": "deepseek-v4-pro",

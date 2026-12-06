@@ -91,6 +91,10 @@ in
   # this only helps because the fault is triggered by the driver probing the
   # card — a fault during PCIe enumeration itself can't be prevented from
   # software.
+  # DISABLED for now: the "(no-wifi)" boot entries clutter the menu. Re-enable
+  # by uncommenting the block below if a marginal WiFi card starts reset-looping
+  # the machine ~5s into boot again (see the safety-net rationale above).
+  /*
   specialisation.no-wifi.configuration = {
     system.nixos.tags = [ "no-wifi" ];
     boot.blacklistedKernelModules = [
@@ -110,4 +114,5 @@ in
       install iwlwifi /bin/false
     '';
   };
+  */
 }
