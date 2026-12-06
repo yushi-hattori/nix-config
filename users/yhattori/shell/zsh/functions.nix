@@ -6,20 +6,28 @@
 { constants, lib, ... }:
 {
   programs.zsh.initContent = lib.mkAfter ''
+    # pull-json <dst> <src...> — copy the first existing source into <dst> in
+    # the repo, atomically, with keys sorted + pretty-printed (stable diffs).
+    # No-op (returns 0) if none of the sources exist. Shared by the *-pull
+    # helpers below.
+    pull-json() {
+      local dst="$1" src="" tmp
+      shift
+      while [ "$#" -gt 0 ]; do
+        if [ -f "$1" ]; then src="$1"; break; fi
+        shift
+      done
+      [ -n "$src" ] || return 0
+      tmp="$dst.tmp"
+      jq -S . "$src" > "$tmp" && mv "$tmp" "$dst"
+    }
     # Copy the live DMS settings into the repo so home-manager can keep it
     # declarative (see users/yhattori/desktop/dms.nix). Run before every uphm.
     dms-pull() {
-      local src dst tmp
-      dst="${constants.nixConfigDir}/users/${constants.user.name}/desktop/dms/settings.json"
-      if [ -f "$HOME/.config/dms/settings.json" ]; then
-        src="$HOME/.config/dms/settings.json"
-      elif [ -f "$HOME/.config/DankMaterialShell/settings.json" ]; then
-        src="$HOME/.config/DankMaterialShell/settings.json"
-      else
-        return 0
-      fi
-      tmp="$dst.tmp"
-      jq -S . "$src" > "$tmp" && mv "$tmp" "$dst"
+      pull-json \
+        "${constants.nixConfigDir}/users/${constants.user.name}/desktop/dms/settings.json" \
+        "$HOME/.config/dms/settings.json" \
+        "$HOME/.config/DankMaterialShell/settings.json"
     }
     # Copy the live OpenChamber user profile into the repo so home-manager can
     # keep it declarative (see users/yhattori/ai/openchamber.nix). Run before
@@ -27,15 +35,22 @@
     # relay/git-credential identity files stay live-only (secrets + instance
     # state).
     openchamber-pull() {
-      local src dst tmp
-      dst="${constants.nixConfigDir}/users/${constants.user.name}/ai/openchamber/preferences.json"
-      src="$HOME/.config/openchamber/preferences.json"
-      [ -f "$src" ] || return 0
-      tmp="$dst.tmp"
-      jq -S . "$src" > "$tmp" && mv "$tmp" "$dst"
+      pull-json \
+        "${constants.nixConfigDir}/users/${constants.user.name}/ai/openchamber/preferences.json" \
+        "$HOME/.config/openchamber/preferences.json"
+    }
+    # Copy the live T3 Code settings into the repo (see users/yhattori/ai/t3code.nix).
+    # Run before every uphm. settings.json, client-settings.json and
+    # keybindings.json are pulled; only desktop-settings.json (window geometry)
+    # stays live-only.
+    t3-pull() {
+      local d="${constants.nixConfigDir}/users/${constants.user.name}/ai/t3"
+      pull-json "$d/settings.json" "$HOME/.t3/userdata/settings.json"
+      pull-json "$d/client-settings.json" "$HOME/.t3/userdata/client-settings.json"
+      pull-json "$d/keybindings.json" "$HOME/.t3/userdata/keybindings.json"
     }
     upfw() { cd ${constants.nixConfigDir} && sudo nixos-rebuild switch --flake .#framework13; }
-    uphm() { cd ${constants.nixConfigDir} && dms-pull && openchamber-pull && home-manager switch --flake .#yhattori@framework13 -b backup && niri msg action load-config-file; }
+    uphm() { cd ${constants.nixConfigDir} && dms-pull && openchamber-pull && t3-pull && home-manager switch --flake .#yhattori@framework13 -b backup && niri msg action load-config-file; }
     upall() { upfw && uphm; }
     update-bios() { fwupdmgr refresh --force && fwupdmgr get-updates && fwupdmgr update; }
 
@@ -70,8 +85,9 @@
       echo "functions:"
       echo "  dms-pull         copy live DMS settings into the repo"
       echo "  openchamber-pull copy live OpenChamber prefs into the repo"
+      echo "  t3-pull          copy live T3 Code settings into the repo"
       echo "  upfw             rebuild system (nixos-rebuild)"
-      echo "  uphm             rebuild home-manager (runs dms-pull + openchamber-pull first)"
+      echo "  uphm             rebuild home-manager (runs dms-pull + openchamber-pull + t3-pull first)"
       echo "  upall           upfw + uphm"
       echo "  update-bios     fwupdmgr update"
       echo "  update-t3code-nightly  bump T3 Code to the latest nightly (script)"

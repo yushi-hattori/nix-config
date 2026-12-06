@@ -1,0 +1,42 @@
+{
+  "defaultModelSelection": {
+    "instanceId": "opencode",
+    "model": "deepseek/deepseek-v4-pro",
+    "options": [
+      {
+        "id": "variant",
+        "value": "high"
+      }
+    ]
+  },
+  "favorites": [
+    {
+      "model": "deepseek/deepseek-v4-pro",
+      "provider": "opencode"
+    }
+  ],
+  "idleCompaction": "onReturn",
+  "projectSettingsFolded": true,
+  "projectSettingsOverrides": {
+    "08205720-cebd-49b6-addb-d131ec9f4d9b": {
+      "defaultModelSelection": {
+        "instanceId": "opencode",
+        "model": "deepseek/deepseek-flash",
+        "options": [
+          {
+            "id": "variant",
+            "value": "high"
+          }
+        ]
+      }
+    }
+  },
+  "providerInstances": {
+    "opencode": {
+      "displayName": "OpenCode",
+      "driver": "opencode",
+      "enabled": true,
+      "usageAccess": "allowed"
+    }
+  }
+}
