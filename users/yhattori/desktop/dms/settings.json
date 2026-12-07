@@ -555,7 +555,7 @@
       "taskbarAlign": "center",
       "transparency": 0.5,
       "trashCustomCommand": "",
-      "trashFileManager": "default",
+      "trashFileManager": "nautilus",
       "useOverlayLayer": true,
       "widgetExpansion": "popout",
       "widgets": [

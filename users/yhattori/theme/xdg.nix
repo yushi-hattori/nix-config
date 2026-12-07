@@ -10,6 +10,7 @@
     mimeApps = {
       enable = true;
       defaultApplications = {
+        "inode/directory" = [ "org.gnome.Nautilus.desktop" ];
         "application/xhtml+xml" = [ "zen-twilight.desktop" ];
         "text/html" = [ "zen-twilight.desktop" ];
         "x-scheme-handler/about" = [ "zen-twilight.desktop" ];
