@@ -9,5 +9,6 @@
     ./ollama.nix
     ./waydroid.nix
     ./nix-ld.nix
+    ./nix-gc.nix
   ];
 }
