@@ -27,6 +27,14 @@
     # Framework 13 AMD + common cpu/gpu/ssd profiles
     hardware.url = "github:nixos/nixos-hardware";
 
+    # Secure Boot (Lanzaboote) — signs kernel/initrd/systemd-boot with our own
+    # keys so the firmware can enforce Secure Boot. Tracked to a stable release
+    # tag (not HEAD) so the signing interface doesn't drift out from under us.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # declarative flatpak (Zoom, Bambu Studio)
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=v0.6.0";
 
@@ -66,7 +74,7 @@
   };
 
   outputs =
-    { nixpkgs, home-manager, ... }@inputs:
+    { nixpkgs, home-manager, lanzaboote, ... }@inputs:
     let
       constants = import ./constants.nix;
       overlays = import ./overlays { inherit inputs; };
@@ -76,6 +84,7 @@
         system = constants.system;
         specialArgs = { inherit inputs constants; };
         modules = [
+          lanzaboote.nixosModules.lanzaboote
           ./nixos/machines/${constants.hostname}
           {
             nixpkgs.config.allowUnfree = true;

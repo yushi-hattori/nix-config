@@ -1,4 +1,11 @@
 # Boot loader — systemd-boot on the EFI system partition (/boot).
+#
+# NOTE: with Secure Boot enabled (see secureboot.nix) Lanzaboote replaces the
+# systemd-boot module — `boot.loader.systemd-boot.enable` is force-disabled there.
+# This file still supplies the shared settings Lanzaboote inherits (timeout,
+# configurationLimit), but the `extraInstallCommands` hook below does NOT run in
+# that case; the `default @saved` rewrite is done via `boot.lanzaboote.settings`
+# in secureboot.nix instead.
 { pkgs, ... }:
 {
   boot.loader.systemd-boot.enable = true;
