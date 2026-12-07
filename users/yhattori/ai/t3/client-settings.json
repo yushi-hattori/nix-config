@@ -65,7 +65,7 @@
   "sidebarProjectSortOrder": "updated_at",
   "sidebarRowLayout": {},
   "sidebarThreadSortOrder": "updated_at",
-  "sidebarWorkingShelfEnabled": false,
+  "sidebarWorkingShelfEnabled": true,
   "snapShotAnimations": true,
   "snapShotEnabled": false,
   "snapShotFlash": true,
@@ -92,7 +92,31 @@
   "timestampFormat": "locale",
   "toolCallVisibility": "showAll",
   "voiceMicrophone": "",
-  "voiceMicrophones": [],
+  "voiceMicrophones": [
+    {
+      "kind": "default"
+    },
+    {
+      "deviceId": "5264042db396354560cd529752087443665c673db2d86c93d7acf5e44603f3cb",
+      "kind": "device",
+      "label": "Easy Effects Source"
+    },
+    {
+      "deviceId": "5c56ef99590acc2464a9cbd1b55091771e372a5aeff85f2764995d0ff25d52f0",
+      "kind": "device",
+      "label": "Ryzen HD Audio Controller Analog Stereo"
+    },
+    {
+      "deviceId": "84fadbeba8561a626909e19e64347d98185bca0a5be22a712dcc448a723f9493",
+      "kind": "device",
+      "label": "Arctis Pro Wireless Chat"
+    },
+    {
+      "deviceId": "4bcabf467af22c47eba27704f83b101e41435fde2b6b6dfec875821683d16ddc",
+      "kind": "device",
+      "label": "HD Pro Webcam C920 Analog Stereo"
+    }
+  ],
   "voiceShortcutMode": "auto",
   "wordWrap": true
 }
