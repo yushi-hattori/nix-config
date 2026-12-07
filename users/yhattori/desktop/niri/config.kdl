@@ -3,6 +3,25 @@
 // center-focused-column toggle (see toggle_center.sh). Toggled at runtime.
 include "centering.kdl"
 
+// Pin niri's render GPU to the integrated 890M (iGPU), not the Razer Core X eGPU.
+//
+// niri auto-selects the primary GPU and, when the enclosure is attached, picks the
+// eGPU (it enumerates first as card0). The internal panel is wired to the iGPU, so
+// with the eGPU as primary every frame is cross-GPU copied eGPU -> iGPU for scanout —
+// which is why cutting the eGPU's PSU artifacts the *entire* display (the compositor's
+// render device vanishes mid-frame).
+//
+// Forcing rendering onto the always-present iGPU keeps the laptop panel alive and
+// makes hot-unplugging the eGPU safe: the external monitors on the eGPU disappear with
+// it, but niri keeps running on the iGPU. External monitors still work in this mode
+// (frames are copied iGPU -> eGPU for scanout). Revert by removing this block.
+//
+// Uses the stable /dev/dri/by-path node (PCI address), not renderD128/129, which can
+// swap depending on whether the eGPU was present at boot.
+debug {
+    render-drm-device "/dev/dri/by-path/pci-0000:c1:00.0-render"
+}
+
 input {
     keyboard {
         xkb {
