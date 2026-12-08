@@ -27,9 +27,6 @@
 #   # If the eGPU negotiates PCIe gen 1.1 and underperforms:
 #   # options amdgpu pcie_gen_cap=0x40000   # force gen 3 (0x20000=gen2, 0x40000=gen3, 0x80000=gen4)
 #
-#   # If the eGPU falls off the bus entering D3cold across suspend:
-#   # options amdgpu runpm=0
-#
 #   # Hotplug BAR sizing (Arch wiki) — only if the GPU fails to enumerate on
 #   # hotplug; can rename network interfaces, so avoid unless needed:
 #   # boot.kernelParams = [ "pcie_ports=native" "pci=assign-busses,hpbussize=0x33,realloc,hpmmiosize=128M,hpmmioprefsize=16G" ];
@@ -38,5 +35,14 @@
   boot.extraModprobeConfig = ''
     # Load thunderbolt before amdgpu so an eGPU present at boot probes in order.
     softdep amdgpu pre: thunderbolt
+  '';
+
+  # Disable runtime power management for the eGPU (Navi 48, device 0x7550) so it
+  # never enters D3cold over USB4 — a known source of GPU hangs and USB4 link
+  # drops when the card idles or the display modesets (e.g. closing/reopening a
+  # fullscreen game). Per-device (not the global `amdgpu.runpm=0`), so the iGPU
+  # keeps its power saving on battery.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1002", ATTR{device}=="0x7550", ATTR{power/control}="on"
   '';
 }

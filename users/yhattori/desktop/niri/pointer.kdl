@@ -1,0 +1,21 @@
+// Pointer speed override — included last, after DMS's generated files.
+//
+// Why a separate file: niri allows only one `input` node per config file
+// ("duplicate node `input`, single node expected"), but include-merge is
+// per-option and positional. DMS rewrites dms/input.kdl with
+// `mouse { accel-speed 0.0 }`, so this file is included *after* it to win.
+//
+// `flat` + `accel-speed` is a pure linear scale — libinput's flat filter is
+// factor = 1 + speed — so this slows the cursor without re-adding an
+// acceleration curve. It scales games too: OW2 under Proton goes through
+// xwayland-satellite, which forwards the compositor's (scaled) pointer deltas,
+// so eDPI = DPI * in-game sens * (1 + speed). Raise in-game sens to keep the
+// old aim feel.
+//
+// Tune here: 0.0 = full speed, -0.3 = 70%, -0.5 = half speed.
+input {
+    mouse {
+        accel-profile "flat"
+        accel-speed 0.0
+    }
+}

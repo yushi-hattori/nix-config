@@ -2,10 +2,49 @@
 #
 # Plain config.kdl (nixpkgs' niri). DMS handles the shell layer; this file owns
 # niri itself: input, layout, window rules, keybinds, and the monitor scripts.
-{ ... }:
+{ pkgs, ... }:
+let
+  # Watches for a fullscreen X11 (Xwayland) window and toggles niri's
+  # keyboard-shortcuts-inhibit so game keybinds (e.g. Ctrl+Space) pass through
+  # to the game instead of triggering the compositor/DMS launcher. Launched by
+  # `spawn-at-startup` in config.kdl so it inherits niri's DISPLAY/WAYLAND env.
+  niriFullscreenInhibit = pkgs.writeShellScriptBin "niri-fullscreen-inhibit" ''
+    set -euo pipefail
+
+    # Our tracked inhibit state ("off" = not inhibited). The toggle action is
+    # blind, so we track it ourselves; this assumes we're the only thing toggling
+    # it (the manual Mod+Escape bind can desync us — a harmless edge case).
+    state="off"
+
+    while true; do
+      fullscreen=0
+      # _NET_ACTIVE_WINDOW on the Xwayland root gives the focused X11 window id.
+      active="$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null | grep -o '0x[0-9a-fA-F]*' | head -1 || true)"
+      if [ -n "$active" ] && [ "$active" != "0x0" ]; then
+        if xprop -id "$active" _NET_WM_STATE 2>/dev/null | grep -q '_NET_WM_STATE_FULLSCREEN'; then
+          fullscreen=1
+        fi
+      fi
+
+      if [ "$fullscreen" = "1" ] && [ "$state" = "off" ]; then
+        niri msg action toggle-keyboard-shortcuts-inhibit
+        state="on"
+      elif [ "$fullscreen" = "0" ] && [ "$state" = "on" ]; then
+        niri msg action toggle-keyboard-shortcuts-inhibit
+        state="off"
+      fi
+
+      sleep 0.5
+    done
+  '';
+in
 {
+  home.packages = [ pkgs.xorg.xprop niriFullscreenInhibit ];
+
   xdg.configFile = {
     "niri/config.kdl".source = ./niri/config.kdl;
+    # Pointer overrides, included after DMS's generated files (see the file).
+    "niri/pointer.kdl".source = ./niri/pointer.kdl;
     # toggle_center.sh rewrites this at runtime; force reclaims it on rebuild.
     "niri/centering.kdl" = {
       source = ./niri/centering.kdl;

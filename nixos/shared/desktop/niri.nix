@@ -32,6 +32,21 @@
   services.gvfs.enable = true;
   security.polkit.enable = true;
 
+  # Allow unprivileged wheel members to set the one-time UEFI BootNext entry
+  # (DMS's "reboot to another OS" power-menu action runs `pkexec efibootmgr
+  # --bootnext <id>`) without a password prompt.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+        if (action.id == "org.freedesktop.policykit.exec" &&
+            subject.isInGroup("wheel")) {
+            var program = action.lookup("program");
+            if (program && String(program).indexOf("/efibootmgr") !== -1) {
+                return polkit.Result.YES;
+            }
+        }
+    });
+  '';
+
   # Portals (screen sharing, file dialogs)
   xdg.portal = {
     enable = true;

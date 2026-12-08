@@ -110,5 +110,6 @@ in
     usbutils
     pciutils
     claude-code
+    efibootmgr # DMS "reboot to another OS" (sets UEFI BootNext)
   ];
 }
