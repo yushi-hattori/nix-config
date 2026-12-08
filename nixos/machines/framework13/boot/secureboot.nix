@@ -47,10 +47,6 @@
   boot.lanzaboote = {
     enable = true;
     pkiBundle = "/var/lib/sbctl";
-
-    # Preserve the "boot the last-used OS" behaviour from loader.nix. (If @saved
-    # misbehaves under Lanzaboote, drop this to fall back to `default nixos-*`.)
-    settings.default = "@saved";
   };
 
   # sbctl for key management + troubleshooting (`sbctl status`/`verify`).
