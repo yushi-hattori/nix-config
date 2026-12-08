@@ -209,6 +209,10 @@ binds {
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
     Mod+Shift+P { power-off-monitors; }
+
+    // Re-enable the laptop panel before undocking the eGPU, so the desktop has
+    // a display to fall back on when the external monitors drop with the cable.
+    Mod+Shift+D { spawn "niri" "msg" "output" "eDP-1" "on"; }
 }
 
 // DMS-generated config (written at runtime; optional so niri tolerates a

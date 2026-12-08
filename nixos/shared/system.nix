@@ -40,6 +40,11 @@ in
     plymouth-quit-wait.enable = false;
   };
 
+  # Don't hang shutdown on a stuck user service (e.g. DMS): kill user services
+  # after 3s instead of waiting the full default, which is what produces the
+  # "A stop job is running for User Manager for UID 1000" 2-minute countdown.
+  systemd.user.settings.Manager.DefaultTimeoutStopSec = "3s";
+
   # Input + power management
   services.libinput.enable = true;
   services.upower.enable = true;

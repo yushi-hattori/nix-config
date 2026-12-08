@@ -16,6 +16,11 @@
         CPU_BOOST_ON_BAT = 0;
         CPU_SCALING_MIN_FREQ_ON_BAT = 400000;
         CPU_SCALING_MAX_FREQ_ON_BAT = 3000000;
+        # Cap the boost on AC: the Ryzen AI 9 HX 370 otherwise pins at its 100°C
+        # TJMax under a gaming load (~5.1 GHz boost). 3.5 GHz keeps it ~20°C
+        # cooler with most of the game performance. Bump up if it ever feels
+        # CPU-starved, or remove to let it boost freely again.
+        CPU_SCALING_MAX_FREQ_ON_AC = 3500000;
 
         CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
         CPU_ENERGY_PERF_POLICY_ON_BAT = "power";

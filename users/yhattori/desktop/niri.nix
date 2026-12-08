@@ -39,7 +39,20 @@ let
   '';
 in
 {
-  home.packages = [ pkgs.xorg.xprop niriFullscreenInhibit ];
+  home.packages = [ pkgs.xorg.xprop niriFullscreenInhibit pkgs.mission-center ];
+
+  # btop is a terminal app (Terminal=true), which the DMS launcher can't spawn
+  # on its own. Override its .desktop entry to launch inside Ghostty instead.
+  # ~/.local/share/applications takes precedence over the nix-profile one.
+  home.file.".local/share/applications/btop.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=btop++
+    Comment=Resource monitor
+    Exec=ghostty -e btop
+    Terminal=false
+    Categories=System;Monitor;
+  '';
 
   xdg.configFile = {
     "niri/config.kdl".source = ./niri/config.kdl;
