@@ -45,4 +45,14 @@ in
       ${pkgs.writeText "dms-settings.json" (builtins.toJSON mergedSettings)} \
       "$HOME/.config/dms/settings.json"
   '';
+
+  # GPU status widget — shows whether the desktop renders on the eGPU/iGPU.
+  # Provides both a bar widget and a desktop widget (enable either in DMS).
+  home.file = {
+    ".config/dms/plugins/gpuStatus/plugin.json".source = ./dms/plugins/gpuStatus/plugin.json;
+    ".config/dms/plugins/gpuStatus/gpu-status.sh".source = ./dms/plugins/gpuStatus/gpu-status.sh;
+    ".config/dms/plugins/gpuStatus/GpuStatusDaemon.qml".source = ./dms/plugins/gpuStatus/GpuStatusDaemon.qml;
+    ".config/dms/plugins/gpuStatus/GpuStatusBarWidget.qml".source = ./dms/plugins/gpuStatus/GpuStatusBarWidget.qml;
+    ".config/dms/plugins/gpuStatus/GpuStatusDesktopWidget.qml".source = ./dms/plugins/gpuStatus/GpuStatusDesktopWidget.qml;
+  };
 }

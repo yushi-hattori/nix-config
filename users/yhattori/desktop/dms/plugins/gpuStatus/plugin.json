@@ -1,0 +1,17 @@
+{
+    "id": "gpuStatus",
+    "name": "GPU Status",
+    "description": "Shows whether the desktop is rendering on the eGPU or iGPU",
+    "version": "1.0.0",
+    "author": "yhattori",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget", "desktop-widget"],
+    "components": {
+        "daemon": "./GpuStatusDaemon.qml",
+        "widget": "./GpuStatusBarWidget.qml",
+        "desktop": "./GpuStatusDesktopWidget.qml"
+    },
+    "icon": "memory",
+    "requires_dms": ">=1.5.0",
+    "permissions": ["process", "settings_read", "settings_write"]
+}

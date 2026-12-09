@@ -123,6 +123,10 @@
       "position": 0,
       "rightWidgets": [
         {
+          "enabled": true,
+          "id": "gpuStatus"
+        },
+        {
           "enabled": false,
           "id": "systemTray"
         },
@@ -497,6 +501,17 @@
       "id": "dw_1792559469656_zcq44xz27",
       "name": "Desktop Clock",
       "widgetType": "desktopClock"
+    },
+    {
+      "config": {
+        "displayPreferences": [
+          "all"
+        ]
+      },
+      "enabled": true,
+      "id": "dw_1796800701589_8l5e8qxmn",
+      "name": "GPU Status",
+      "widgetType": "gpuStatus"
     }
   ],
   "displayNameMode": "model",
