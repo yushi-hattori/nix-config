@@ -814,6 +814,12 @@
   "padHours12Hour": false,
   "popupTransparency": 0.9,
   "powerActionConfirm": false,
+  "powerMenuBootEntries": [
+    {
+      "id": "0000",
+      "label": "Windows Boot Manager"
+    }
+  ],
   "powerMenuDefaultAction": "suspend",
   "radiusStrength": 15,
   "registryThemeVariants": {
