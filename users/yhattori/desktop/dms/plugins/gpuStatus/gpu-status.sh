@@ -9,14 +9,18 @@
 # so running this repeatedly is harmless.
 set -uo pipefail
 
-render_node="$(journalctl --user -b -u niri --no-pager 2>/dev/null \
-  | grep -o 'using as the render node: "/dev/dri/renderD[0-9]*"' \
-  | tail -1 | grep -o 'renderD[0-9]*' || true)"
+render_node_path="$(journalctl --user -b -u niri --no-pager 2>/dev/null \
+  | grep -o 'using as the render node: "/dev/dri/[^"]*"' \
+  | tail -1 | sed 's#.*"\(/dev/dri/[^"]*\)".*#\1#' || true)"
 
-if [ -z "$render_node" ]; then
+if [ -z "$render_node_path" ]; then
   echo "unknown"
   exit 0
 fi
+
+# Resolve to the real render node (the by-path symlink niri may log resolves to
+# renderDXXX), then map its PCI device id.
+render_node="$(basename "$(readlink -f "$render_node_path" 2>/dev/null || echo "$render_node_path")")"
 
 dev="$(cat "/sys/class/drm/$render_node/device/device" 2>/dev/null || true)"
 

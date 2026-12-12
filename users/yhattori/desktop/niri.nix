@@ -63,6 +63,14 @@ in
       source = ./niri/centering.kdl;
       force = true;
     };
+    # Written by the login profile (see shell/zsh/profile.nix) to pin niri's
+    # render GPU to the eGPU when an enclosure is present. Declared so the
+    # include above never points at a missing file; force keeps the empty
+    # default authoritative until the next login regenerates it.
+    "niri/render-gpu.kdl" = {
+      text = "";
+      force = true;
+    };
     "niri/toggle_center.sh" = {
       source = ./niri/toggle_center.sh;
       executable = true;

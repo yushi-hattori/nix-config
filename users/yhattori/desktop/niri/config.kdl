@@ -3,6 +3,13 @@
 // center-focused-column toggle (see toggle_center.sh). Toggled at runtime.
 include "centering.kdl"
 
+// Generated at login: pins render-drm-device to the eGPU when an enclosure is
+// attached (see ~/.zprofile). On a cold boot the iGPU registers first and niri
+// would otherwise pick it as the primary render node, forcing every frame
+// through a cross-GPU copy iGPU -> eGPU (~140 FPS instead of ~250). Empty on
+// mobile boots so niri renders on the iGPU as normal.
+include "render-gpu.kdl"
+
 input {
     keyboard {
         xkb {
