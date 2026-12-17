@@ -20,7 +20,10 @@
       { appId = "io.tangencylabs.solidcraft"; origin = "solidcraft"; }
     ];
     uninstallUnmanaged = true;
-    update.auto.enable = false;
+    # Keep flatpaks current. A stale Bambu Studio (pinned at 2.5.0.66) was the
+    # cause of the UI lag — 2.4/2.5 have a known lag regression fixed in later
+    # releases. Auto-update (weekly systemd timer) keeps them from going stale.
+    update.auto.enable = true;
   };
 
   home.packages = [ pkgs.flatpak ];

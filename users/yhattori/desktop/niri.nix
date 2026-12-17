@@ -4,17 +4,28 @@
 # niri itself: input, layout, window rules, keybinds, and the monitor scripts.
 { pkgs, ... }:
 let
-  # Watches for a fullscreen X11 (Xwayland) window and toggles niri's
-  # keyboard-shortcuts-inhibit so game keybinds (e.g. Ctrl+Space) pass through
-  # to the game instead of triggering the compositor/DMS launcher. Launched by
+  # Watches for a fullscreen X11 (Xwayland) window and blanks DMS's generated
+  # binds (launcher Ctrl+Space, etc.) so game keybinds pass through to the game.
+  #
+  # niri has no "disable this bind" IPC, and toggle-keyboard-shortcuts-inhibit
+  # only affects apps that request the inhibit protocol (VMs/remote desktop) —
+  # not games. So we rewrite dms/binds.kdl and `load-config-file`. This only
+  # changes *binds* (not outputs), so per niri's source it does NOT trigger
+  # output reconfiguration; the reload is safe for a running game. Launched by
   # `spawn-at-startup` in config.kdl so it inherits niri's DISPLAY/WAYLAND env.
   niriFullscreenInhibit = pkgs.writeShellScriptBin "niri-fullscreen-inhibit" ''
     set -euo pipefail
 
-    # Our tracked inhibit state ("off" = not inhibited). The toggle action is
-    # blind, so we track it ourselves; this assumes we're the only thing toggling
-    # it (the manual Mod+Escape bind can desync us — a harmless edge case).
-    state="off"
+    binds_file="$HOME/.config/niri/dms/binds.kdl"
+    backup="$binds_file.fsh-inhibit"
+
+    # Recover from a previous interrupted run (never leave binds blanked behind).
+    if [ -f "$backup" ]; then
+      cp "$backup" "$binds_file"
+      rm -f "$backup"
+    fi
+
+    state="off"  # "off" = DMS binds active; "on" = blanked for a fullscreen game
 
     while true; do
       fullscreen=0
@@ -27,10 +38,18 @@ let
       fi
 
       if [ "$fullscreen" = "1" ] && [ "$state" = "off" ]; then
-        niri msg action toggle-keyboard-shortcuts-inhibit
+        if [ -s "$binds_file" ]; then
+          cp "$binds_file" "$backup"
+          : > "$binds_file"
+          niri msg action load-config-file || true
+        fi
         state="on"
       elif [ "$fullscreen" = "0" ] && [ "$state" = "on" ]; then
-        niri msg action toggle-keyboard-shortcuts-inhibit
+        if [ -f "$backup" ]; then
+          cp "$backup" "$binds_file"
+          rm -f "$backup"
+          niri msg action load-config-file || true
+        fi
         state="off"
       fi
 

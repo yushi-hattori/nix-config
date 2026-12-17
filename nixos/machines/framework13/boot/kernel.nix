@@ -28,6 +28,19 @@ in
     # required hard resets. Log-only: without the *_panic sysctls, nmi_watchdog just
     # prints a stack trace on a stuck CPU, so this can't itself cause an unwanted reboot.
     "nmi_watchdog=1"
+    # NOTE: the RDNA 3.5/4 MES firmware bug (ring gfx timeout + "MES failed to
+    # respond to msg=RESET" -> GPU reset that kills the desktop; see
+    # community.frame.work/t/71364) was mitigated by disabling browser HW accel
+    # in users/yhattori/apps/zen-browser.nix. `amdgpu.mes=0` also stops it but
+    # regresses GPU perf (noticeable lag in Bambu Studio), so it was reverted.
+    # Revisit once a fixed kernel/firmware ships.
+    # Bambu Studio's libbambu_networking.so does a misaligned lock (unaligned
+    # atomic) that fires split-lock (bus-lock) traps by the thousand. Disable
+    # split-lock detection entirely so the kernel neither traps nor logs them —
+    # the 10ms mitigation sleep alone wasn't enough (issues #8003/#8605). This
+    # drops a DoS-mitigation for the whole system, but on a personal laptop the
+    # Bambu Studio fix matters more. Remove once Bambu Lab fixes the alignment.
+    "split_lock_detect=off"
   ];
 
   # Backport of the upstream amdgpu ISM dc_lock deadlock fix (CVE-2026-68364).
