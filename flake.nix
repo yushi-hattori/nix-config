@@ -50,15 +50,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # OpenChamber web UI for OpenCode (nixosModules.openchamber). Upstream HEAD
-    # drifts (flake pins opencode v2.1.3 while packages/electron requires 2.1.4,
-    # and the baked bun-deps/node-modules hashes are stale), so we override the
-    # opencode input here and re-bake the hashes in the module itself (see
-    # nixos/shared/services/openchamber.nix).
-    openchamber = {
-      url = "github:openchamber/openchamber";
-      inputs.opencode.url = "github:anomalyco/opencode/v2.1.4";
-    };
+    # OpenChamber web UI for OpenCode (nixosModules.openchamber). Upstream now
+    # builds its bun deps via bun2nix (no more stale hashes.json) and pins
+    # opencode consistently, so we follow its opencode input as-is instead of
+    # overriding it. The desktop's Electron/GPU customization lives in
+    # overlays/openchamber.nix.
+    openchamber.url = "github:openchamber/openchamber";
 
     # DankMaterialShell — desktop shell for niri (stable branch)
     dms = {
@@ -102,8 +99,6 @@
               overlays.stable-packages
               overlays.nmtui-go
               overlays.openchamber
-              overlays.zellij-latest
-              overlays.yazi-latest
               overlays.qtengine
               overlays.t3code-nightly
               inputs.antigravity-nix.overlays.default

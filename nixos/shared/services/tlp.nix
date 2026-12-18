@@ -22,7 +22,11 @@
         # freely to the hardware max.
         CPU_SCALING_MAX_FREQ_ON_AC = 5000000;
 
-        CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
+        # balance_performance lets the CPU boost under load (fixes lag in
+        # CPU-bound apps like Bambu Studio's slice preview, which was stuck at
+        # ~2.8 GHz under balance_power). balance_power is left to override the
+        # platform profile below otherwise.
+        CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
         CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
 
         PLATFORM_PROFILE_ON_AC = "performance";

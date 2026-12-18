@@ -1,4 +1,8 @@
 {
+  "acLockTimeout": 600,
+  "acMonitorTimeout": 600,
+  "acPostLockMonitorTimeout": 15,
+  "acProfileName": "2",
   "acSuspendTimeout": 900,
   "animationDuration": 250,
   "appDrawerSectionViewModes": {
@@ -384,6 +388,7 @@
   "batteryAutoPowerSaver": true,
   "batteryLowThreshold": 20,
   "batteryNotifyLow": true,
+  "batteryProfileName": "0",
   "batterySuspendTimeout": 900,
   "blurBorderEnabled": false,
   "blurBorderSeeded": true,
@@ -814,7 +819,7 @@
       "widgetType": "lockPower"
     }
   ],
-  "lowerDisplayRefreshRateOnBattery": false,
+  "lowerDisplayRefreshRateOnBattery": true,
   "motionEffect": 0,
   "mouseNaturalScroll": false,
   "mouseScrollFactor": 1,
@@ -829,6 +834,15 @@
   "padHours12Hour": false,
   "popupTransparency": 0.9,
   "powerActionConfirm": false,
+  "powerMenuActions": [
+    "reboot",
+    "logout",
+    "poweroff",
+    "lock",
+    "suspend",
+    "restart",
+    "softreboot"
+  ],
   "powerMenuBootEntries": [
     {
       "id": "0000",

@@ -2,7 +2,8 @@
 #
 # `main` alias attaches to the always-running session. Config and theme live in
 # ./zellij/ (config.kdl + catppuccin.kdl). Kitty graphics protocol is enabled so
-# yazi/neovim image previews work inside panes.
+# yazi/neovim image previews work inside panes. nixpkgs-unstable ships a current
+# zellij (0.46.x), so no overlay is needed.
 { ... }:
 {
   programs.zellij = {

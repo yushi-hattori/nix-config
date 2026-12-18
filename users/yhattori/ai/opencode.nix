@@ -1,7 +1,7 @@
-# opencode — AI coding agent (CLI), v2.1.4.
+# opencode — AI coding agent (CLI).
 #
-# The `oc` alias. Package now comes from the openchamber overlay, which builds
-# opencode v2.1.4 once and reuses it both here and bundled in the desktop app,
+# The `oc` alias. Package comes from the openchamber overlay, which reuses
+# openchamber's pinned opencode (v2.x) both here and bundled in the desktop app,
 # so there is a single opencode instead of the old 1.19.3 + 2.1.4 pair. Model
 # selection is left to opencode's own config.
 { pkgs, ... }:

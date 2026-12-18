@@ -8,8 +8,6 @@
   stable-packages = import ./stable-packages.nix { inherit inputs; };
   nmtui-go = import ./nmtui-go.nix;
   openchamber = import ./openchamber.nix { inherit inputs; };
-  zellij-latest = import ./zellij-latest.nix;
-  yazi-latest = import ./yazi-latest.nix;
   qtengine = import ./qtengine.nix;
   xwayland-satellite-dark = import ./xwayland-satellite-dark.nix;
   t3code-nightly = import ./t3code-nightly.nix;

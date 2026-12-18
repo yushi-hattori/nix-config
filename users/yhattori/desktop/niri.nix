@@ -58,7 +58,7 @@ let
   '';
 in
 {
-  home.packages = [ pkgs.xorg.xprop niriFullscreenInhibit pkgs.mission-center ];
+  home.packages = [ pkgs.xprop niriFullscreenInhibit pkgs.mission-center ];
 
   # btop is a terminal app (Terminal=true), which the DMS launcher can't spawn
   # on its own. Override its .desktop entry to launch inside Ghostty instead.

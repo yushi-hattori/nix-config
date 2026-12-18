@@ -5,8 +5,7 @@
 # keys, and opencode config as a manual `nix run`.
 #
 # The package comes from the openchamber overlay (overlays/openchamber.nix),
-# which rebuilds it with corrected fixed-output hashes while upstream's flake
-# is out of sync.
+# which reuses upstream's package and only customizes the desktop's Electron.
 { inputs, constants, pkgs, ... }:
 {
   imports = [ inputs.openchamber.nixosModules.openchamber ];

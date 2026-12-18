@@ -1,71 +1,33 @@
-# openchamber + openchamber-desktop — rebuilt with corrected fixed-output
-# hashes against OpenChamber's own nixpkgs pin.
+# openchamber + openchamber-desktop — reuse upstream's packages, rebuilding
+# only the desktop's Electron against our nixpkgs for GPU rendering.
 #
-# Upstream HEAD drifts: its flake pins opencode v2.1.3 while packages/electron
-# requires v2.1.4, and nix/hashes.json still holds the old bun-deps +
-# opencode-node-modules hashes. The flake's own `throwIf` guard then fails every
-# evaluation, so `inputs.openchamber.packages.*` is unusable until upstream
-# re-bakes. This overlay recreates the two affected derivations:
+# Upstream used to drift: its flake pinned opencode v2.1.3 while
+# packages/electron required v2.1.4, and nix/hashes.json held stale bun-deps +
+# opencode-node-modules hashes, so this overlay recreated both derivations.
+# That's since been fixed upstream — it builds bun deps from bun.lock via
+# bun2nix (no more hashes.json) and exposes the pinned OpenCode CLI as
+# `packages.<system>.opencode-cli` — so those two are taken straight from the
+# flake now. The only thing left to customize is the desktop app:
 #
-#   * opencode-cli       -> opencode v2.1.4 (input overridden in flake.nix)
-#   * openchamber        -> package.nix against a patched source whose
-#                           hashes.json carries the re-baked bun-deps hash
-#   * openchamber-desktop-> gui.nix on top of the above + nixpkgs' electron
-#
-# Re-bake with `nix run .#update-hashes` in a checkout of openchamber HEAD and
-# copy the two values into `hashes` below. Drop this overlay once upstream
-# re-syncs its flake and go back to the flake's own packages.
+#   * Electron from `final` (our nixpkgs-unstable, glibc 2.44) rather than
+#     openchamber's pinned nixpkgs, so Chromium can dlopen mesa's libgallium
+#     (built against glibc 2.44) instead of silently falling back to software.
+#   * Native Wayland + GL-backed ANGLE (see inline).
 { inputs, ... }:
 final: prev:
 let
   system = final.stdenv.hostPlatform.system;
   ocPkgs = inputs.openchamber.inputs.nixpkgs.legacyPackages.${system};
-  opencode = inputs.openchamber.inputs.opencode;
+  ocPackages = inputs.openchamber.packages.${system};
+
   version = (builtins.fromJSON (builtins.readFile "${inputs.openchamber}/package.json")).version;
 
-  hashes = {
-    opencodeNodeModules = "sha256-3c3nMY6ebAxqRugN01rdvACinbe1vIVDCpVDFR/N94M=";
-    bunDeps = "sha256-Z48U5qkgL+y5LCSstqu09NzhnISLStGI6iz8x40LslU=";
-  };
-
-  # OpenCode CLI, recreated from openchamber's flake.nix `opencode-cli` binding
-  # (the flake's own copy throws on the pin/version mismatch). Same quirks as
-  # upstream: copy the monorepo root script/ dir before the build, drop the
-  # completion postInstall, and disable the auto-updater on the wrapped binary.
-  opencode-cli = (ocPkgs.callPackage "${opencode}/nix/opencode.nix" {
-    node_modules = ocPkgs.callPackage "${opencode}/nix/node_modules.nix" {
-      rev = opencode.rev or "dirty";
-      hash = hashes.opencodeNodeModules;
-    };
-  }).overrideAttrs (old: {
-    preBuild = "cp -R ${opencode}/script ./script";
-    postInstall = "";
-    postFixup = ''
-      wrapProgram "$out/bin/opencode" --set OPENCODE_DISABLE_AUTOUPDATE 1
-    '';
-  });
-
-  # Copy of the openchamber source with the baked hashes written back in, so
-  # package.nix picks up the correct bun-deps hash (it reads ./hashes.json).
-  patchedSrc = ocPkgs.runCommand "openchamber-src-patched" { } ''
-    cp -r ${inputs.openchamber} "$out"
-    chmod -R u+w "$out"
-    cat > "$out/nix/hashes.json" <<'EOF'
-    {
-      "bunDeps": "${hashes.bunDeps}",
-      "opencodeNodeModules": "${hashes.opencodeNodeModules}"
-    }
-    EOF
-  '';
-
-  openchamber = ocPkgs.callPackage "${patchedSrc}/nix/package.nix" {
-    self = patchedSrc;
-    inherit version;
-    opencodeCli = opencode-cli;
-  };
+  # Upstream's pinned OpenCode CLI and server package (bun deps via bun2nix).
+  opencode-cli = ocPackages.opencode-cli;
+  openchamber = ocPackages.openchamber;
 
   # Electron major read from packages/electron devDependencies at eval time,
-  # exactly as the openchamber flake does (nixpkgs' minor may trail the caret).
+  # exactly as upstream does (nixpkgs' minor may trail the caret).
   electronSpec =
     (builtins.fromJSON (builtins.readFile "${inputs.openchamber}/packages/electron/package.json")).devDependencies.electron;
   electronMajor = ocPkgs.lib.versions.major (ocPkgs.lib.removePrefix "^" electronSpec);
@@ -76,8 +38,8 @@ let
   # GLIBC_2.43 in libm), so Chromium silently falls back to software rendering.
   electron = final.${"electron_${electronMajor}"} or (throw "openchamber pins electron ${electronSpec}, but nixpkgs has no electron_${electronMajor}");
 
-  openchamber-desktop = ocPkgs.callPackage "${patchedSrc}/nix/gui.nix" {
-    self = patchedSrc;
+  openchamber-desktop = ocPkgs.callPackage "${inputs.openchamber}/nix/gui.nix" {
+    self = inputs.openchamber;
     inherit version;
     opencodeCli = opencode-cli;
     src = openchamber.passthru.src;
@@ -98,9 +60,9 @@ let
   };
 in
 {
-  # Single opencode at v2.1.4: the same derivation bundled into the desktop
-  # app is also exposed as `pkgs.opencode` for the standalone CLI (`oc` alias),
-  # replacing the old 1.19.3 pin from the removed opencode-latest overlay.
+  # Single opencode at upstream's pinned version: the same derivation bundled
+  # into the desktop app is also exposed as `pkgs.opencode` for the standalone
+  # CLI (`oc` alias).
   opencode = opencode-cli;
   openchamber = openchamber;
   openchamber-desktop = openchamber-desktop;
