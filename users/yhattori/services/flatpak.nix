@@ -17,6 +17,7 @@
     packages = [
       "us.zoom.Zoom"
       "com.bambulab.BambuStudio"
+      "com.orcaslicer.OrcaSlicer"
       { appId = "io.tangencylabs.solidcraft"; origin = "solidcraft"; }
     ];
     uninstallUnmanaged = true;

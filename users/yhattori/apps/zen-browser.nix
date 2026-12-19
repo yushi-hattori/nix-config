@@ -13,20 +13,6 @@
     enable = true;
     nativeMessagingHosts = [ pkgs.firefoxpwa ];
 
-    # Disable GPU acceleration: the RX 9070 XT eGPU hangs on browser GPU work
-    # (ring gfx timeout) and its reset path fails, taking the whole desktop down
-    # with it. Force software rendering so Zen never submits GPU commands.
-    env = {
-      LIBGL_ALWAYS_SOFTWARE = "1";
-    };
-    extraPrefs = ''
-      // Force software rendering (see env above) — the eGPU hangs on
-      // WebRender/GPU compositing and can't recover.
-      pref("gfx.webrender.software", true);
-      pref("layers.acceleration.disabled", true);
-      pref("media.hardware-video-decoding.enabled", false);
-    '';
-
     policies = {
       AutofillAddressEnabled = true;
       AutofillCreditCardEnabled = false;
