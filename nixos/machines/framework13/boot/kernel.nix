@@ -1,12 +1,9 @@
 { config, pkgs, inputs, constants, ... }:
 let
-  # TEMP: pin the kernel to the last known-good snapshot (7.1.2). nixpkgs'
-  # current linuxPackages_latest is 7.2.11, which kernel-panics ~1 min after boot
-  # on this machine. We still want a recent kernel for the Strix Point iGPU
-  # amdgpu driver (the default LTS breaks DMS/quickshell rendering), so instead of
-  # dropping to LTS we source linuxPackages_latest (= 7.1.2) from the pinned
-  # nixpkgs-kernel input. The rest of the system stays on the bumped nixpkgs.
-  # Revert (back to `pkgs.linuxPackages_latest`) once 7.2.x boots cleanly.
+  # Kernel comes from the nixpkgs-kernel input (see flake.nix), kept separate so
+  # it can be pinned/reverted independently of the main nixpkgs. We're testing
+  # the newest kernel (7.3.x) for the s2idle suspend hang + the old 7.2.x boot
+  # panic; last known-good was 7.1.2. Revert to that rev if this panics.
   kernelPkgs = import inputs.nixpkgs-kernel {
     system = constants.system;
     config.allowUnfree = true;
@@ -43,23 +40,9 @@ in
     "split_lock_detect=off"
   ];
 
-  # Backport of the upstream amdgpu ISM dc_lock deadlock fix (CVE-2026-68364).
-  # The pinned nixpkgs-kernel input gives linuxPackages_latest = 7.1.2, which
-  # sits inside the 7.1.0-7.1.5 window where amdgpu_dm_ism_disable() holds
-  # dc_lock while waiting on ISM delayed work that also takes dc_lock -> ABBA
-  # deadlock that hard-freezes the machine on s2idle (the journal stops dead at
-  # "PM: suspend entry (s2idle)" with no resume, no panic, recovery only by cold
-  # restart). Triggers especially when video was playing at suspend time.
-  # Fixed upstream in stable 7.1.6 / mainline 7.2-rc1; we vendor the single
-  # stable backport commit (95776812e6b8) so the rest of the pinned lock stays
-  # frozen. TODO: drop this once the pinned kernel is >= 7.1.6 (e.g. after a
-  # flake update).
-  boot.kernelPatches = [
-    {
-      name = "amdgpu-ism-dc-lock-deadlock-fix";
-      patch = ./patches/amdgpu-ism-dc-lock-deadlock-fix.patch;
-    }
-  ];
+  # amdgpu ISM dc_lock deadlock fix (CVE-2026-68364) is upstream in the current
+  # kernel (>= 7.1.6), so the old backport patch is no longer needed.
+
 
   # MT7925 (RZ717) power-management workaround — DORMANT while the Intel AX210
   # is installed (mt7925e never loads, so this is a no-op). The MT7925 wedges in

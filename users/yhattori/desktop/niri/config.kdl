@@ -39,7 +39,7 @@ layout {
         proportion 1.0
     }
 
-    default-column-width { proportion 1.0; }
+    default-column-width { proportion 0.5; }
 
     border { off; }
     shadow { off; }
@@ -94,18 +94,28 @@ window-rule {
     open-fullscreen false
 }
 
+// Steam side windows (Friends List, chat, etc.) open floating at natural size,
+// anchored to the bottom-right corner; the main "Steam" window stays tiled.
+window-rule {
+    match app-id="^steam$"
+    exclude title="^Steam$"
+    open-floating true
+    default-floating-position x=16 y=16 relative-to="bottom-right"
+}
+
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Apps
     Mod+E { spawn "nautilus"; }
 
-    // Screenshots — DMS screenshot tool (no grim/slurp/satty). Region captures
-    // annotate in place (--annotate); the rest honor DMS's Screenshot settings.
-    Print { spawn "dms" "screenshot" "full"; }
-    Ctrl+Print { spawn "dms" "screenshot" "all"; }
-    Alt+Print { spawn "dms" "screenshot" "window"; }
-    Ctrl+Shift+S { spawn "dms" "screenshot" "region" "--annotate"; }
+    // Screenshots — grim capture + satty annotation. The pinned DMS (v2.1.2)
+    // has no built-in editor, so satty stays as the annotation tool. Ctrl+Print
+    // and Alt+Print use niri's native capture (DMS pipes those into satty too).
+    Print { spawn-sh "grim -t ppm - | satty --filename - --fullscreen --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+    Ctrl+Shift+S { spawn-sh "grim -g \"$(slurp)\" -t ppm - | satty --filename - --fullscreen --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
 
     // Window management
     Mod+S { expel-window-from-column; }

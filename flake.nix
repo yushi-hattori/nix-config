@@ -11,12 +11,13 @@
     # pinned stable channel, backs the stable-packages overlay (pkgs.stable.*)
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # TEMP kernel pin. nixpkgs' linuxPackages_latest moved to 7.2.11, which
-    # kernel-panics on this Framework 13 ~1 min after boot. This rev is the last
-    # known-good snapshot (its linuxPackages_latest = 7.1.2, the kernel that boots
-    # stable with working WiFi + DMS). Pinned to an exact rev so it never drifts;
-    # intentionally does NOT follow nixpkgs. Drop once 7.2.x boots cleanly.
-    nixpkgs-kernel.url = "github:nixos/nixpkgs/65179426c83bb3f6bc14898b42ea1c6f01d374b0";
+    # Kernel input. Was pinned to a known-good rev (7.1.2) because nixpkgs'
+    # 7.2.x kernel-panicked on this Framework 13 ~1 min after boot. Now tracking
+    # nixos-unstable again to test whether a newer kernel (7.3+) fixes both the
+    # boot panic and the s2idle suspend hang. If it panics again, revert to the
+    # last known-good rev below.
+    nixpkgs-kernel.url = "github:nixos/nixpkgs/nixos-unstable";
+    # last known-good: github:nixos/nixpkgs/65179426c83bb3f6bc14898b42ea1c6f01d374b0
 
     # per-user config
     home-manager = {

@@ -73,6 +73,7 @@
     xwayland-satellite
     grim
     slurp
+    satty
     wl-clipboard
     wtype
     libnotify
