@@ -386,10 +386,13 @@
     }
   ],
   "batteryAutoPowerSaver": true,
+  "batteryLockTimeout": 300,
   "batteryLowThreshold": 20,
+  "batteryMonitorTimeout": 300,
   "batteryNotifyLow": true,
+  "batteryPostLockMonitorTimeout": 300,
   "batteryProfileName": "0",
-  "batterySuspendTimeout": 900,
+  "batterySuspendTimeout": 300,
   "blurBorderEnabled": false,
   "blurBorderSeeded": true,
   "blurEnabled": true,
@@ -520,7 +523,22 @@
     }
   ],
   "displayNameMode": "model",
-  "displayPreviousRefreshModes": {},
+  "displayPreviousRefreshModes": {
+    "niri": {
+      "BOE NE135A1M-NY1": {
+        "mode": "2880x1920@120.000"
+      },
+      "BOE NE135A1M-NY1 Unknown": {
+        "mode": "2880x1920@120.000"
+      },
+      "desc:BOE NE135A1M-NY1": {
+        "mode": "2880x1920@120.000"
+      },
+      "eDP-1": {
+        "mode": "2880x1920@120.000"
+      }
+    }
+  },
   "displayShowDisconnected": false,
   "dmsWindowsFloatingSeeded": [
     "niri"
@@ -556,6 +574,7 @@
       "margin": 8,
       "maxVisibleApps": 0,
       "maxVisibleRunningApps": 0,
+      "middleClickAction": "close",
       "mode": "compact",
       "name": "Dock",
       "openOnOverview": true,
