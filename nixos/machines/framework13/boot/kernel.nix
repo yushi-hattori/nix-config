@@ -25,12 +25,16 @@ in
     # required hard resets. Log-only: without the *_panic sysctls, nmi_watchdog just
     # prints a stack trace on a stuck CPU, so this can't itself cause an unwanted reboot.
     "nmi_watchdog=1"
-    # NOTE: the RDNA 3.5/4 MES firmware bug (ring gfx timeout + "MES failed to
-    # respond to msg=RESET" -> GPU reset that kills the desktop; see
-    # community.frame.work/t/71364) was mitigated by disabling browser HW accel
-    # in users/yhattori/apps/zen-browser.nix. `amdgpu.mes=0` also stops it but
-    # regresses GPU perf (noticeable lag in Bambu Studio), so it was reverted.
-    # Revisit once a fixed kernel/firmware ships.
+    # Disable the amdgpu MES (Micro Engine Scheduler) firmware: on RDNA 3.5/4
+    # (gfx1150 iGPU + gfx1201 eGPU) it intermittently wedges and won't respond,
+    # causing every failure mode we've hit: ring gfx timeout + "MES failed to
+    # respond to msg=RESET" (browser/compute), "MES failed to respond to
+    # msg=SET_HW_RSRC" on s2idle resume, and ring sdma1 timeout + GPU reset loop.
+    # mes=0 falls back to the legacy scheduler, avoiding the buggy firmware. Cost
+    # is ~zero for graphics (Apple ships RDNA4 with MES off by default); only heavy
+    # compute (ROCm) loses queue parallelism. See community.frame.work/t/71364.
+    # Remove once AMD ships fixed MES firmware.
+    "amdgpu.mes=0"
     # Bambu Studio's libbambu_networking.so does a misaligned lock (unaligned
     # atomic) that fires split-lock (bus-lock) traps by the thousand. Disable
     # split-lock detection entirely so the kernel neither traps nor logs them —

@@ -1,1 +1,1 @@
-layout { center-focused-column "never"; }
+layout { center-focused-column "always"; }

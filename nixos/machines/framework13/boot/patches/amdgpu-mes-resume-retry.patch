@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: yhattori <yushi.t.hattori@gmail.com>
+Date: Thu, 18 Dec 2026 00:00:00 +0000
+Subject: drm/amdgpu/mes_v12_0: re-init MES and retry SET_HW_RSRC on resume
+
+The MES firmware on RDNA 4 (gfx1201) intermittently fails to respond to
+SET_HW_RSRC during s2idle resume when the GPU is an eGPU behind a USB4
+bridge. The first SET_HW_RSRC submission times out (-110), the gfx_v12_0
+IP block resume fails, and the subsequent GPU reset cascades fail
+("MES failed to respond", "resume of IP block <gfx_v12_0> failed -110"),
+leaving the display dead.
+
+The MES firmware appears to wedge during the resume race (MES is brought
+up while other devices are still resuming). Re-init MES (disable + enable,
+which resets and re-unhalts the firmware) and re-submit SET_HW_RSRC once
+before failing the block resume.
+
+Signed-off-by: yhattori <yushi.t.hattori@gmail.com>
+---
+ drivers/gpu/drm/amd/amdgpu/mes_v12_0.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/gpu/drm/amd/amdgpu/mes_v12_0.c b/drivers/gpu/drm/amd/amdgpu/mes_v12_0.c
+--- a/drivers/gpu/drm/amd/amdgpu/mes_v12_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/mes_v12_0.c
+@@ -2218,7 +2218,21 @@
+ 	r = mes_v12_0_set_hw_resources(&adev->mes, AMDGPU_MES_SCHED_PIPE);
+ 	if (r)
+-		goto failure;
++	{
++		/*
++		 * The MES firmware can wedge during s2idle resume on an eGPU
++		 * over USB4, so the first SET_HW_RSRC times out. Re-init MES
++		 * (reset + re-unhalt the firmware) and re-submit SET_HW_RSRC
++		 * once before giving up.
++		 */
++		mes_v12_0_enable(adev, false);
++		mes_v12_0_enable(adev, true);
++		r = mes_v12_0_queue_init(adev, AMDGPU_MES_SCHED_PIPE);
++		if (r)
++			goto failure;
++		r = mes_v12_0_set_hw_resources(&adev->mes, AMDGPU_MES_SCHED_PIPE);
++		if (r)
++			goto failure;
++	}
+ 
+ 	if ((adev->mes.sched_version & AMDGPU_MES_VERSION_MASK) >= 0x4b)
+ 		mes_v12_0_set_hw_resources_1(&adev->mes, AMDGPU_MES_SCHED_PIPE);

@@ -11,5 +11,6 @@
     ./inkscape.nix
     ./inkcut.nix
     ./zathura.nix
+    ./converseen.nix
   ];
 }
