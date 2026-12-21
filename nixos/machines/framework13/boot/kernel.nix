@@ -47,6 +47,35 @@ in
   # amdgpu ISM dc_lock deadlock fix (CVE-2026-68364) is upstream in the current
   # kernel (>= 7.1.6), so the old backport patch is no longer needed.
 
+  # GFX12.1 (RX 9070 XT, gfx1201) XNACK-replay crash fix — backported from
+  # stable 7.3.10 onto 7.3.9 (nixos-unstable is still frozen at 7.3.9).
+  # Root cause of the recurring "ring gfx/sdma timeout -> MES failed to respond
+  # to msg=RESET/REMOVE_QUEUE -> GPU reset" crash: XNACK (retry-on-page-fault)
+  # lets the GPU infinitely replay a faulting instruction, and on RDNA4 it
+  # "cannot be properly supported", so a recoverable fault stalls the CP and
+  # wedges the whole GPU. mes=0 can't stop it — the reset path still touches MES.
+  # Fix = disable XNACK retry entirely on GFX12.1. Three stable backports, in
+  # dependency order:
+  #   1. retire rb settings from gfx v12.1.0      (188edb8a6243)
+  #   2. disable XNACK replay for all VMIDs (A0)  (acef787228d7) — adds the
+  #      gfx_v12_1_get_sh_mem_config() helper
+  #   3. Disable XNACK retry on GFX12.1           (f16f5f0ca1d5) — the fix
+  # Drop once nixos-unstable ships a >= 7.3.10 kernel.
+  boot.kernelPatches = [
+    {
+      name = "amdgpu-gfx12.1-retire-rb";
+      patch = ./patches/xnack-8ab9e65d8713.patch;
+    }
+    {
+      name = "amdgpu-gfx12.1-xnack-replay-a0";
+      patch = ./patches/xnack-fa76b4104aa7.patch;
+    }
+    {
+      name = "amdgpu-gfx12.1-disable-xnack-retry";
+      patch = ./patches/xnack-83a6cd7017cd.patch;
+    }
+  ];
+
 
   # MT7925 (RZ717) power-management workaround — DORMANT while the Intel AX210
   # is installed (mt7925e never loads, so this is a no-op). The MT7925 wedges in

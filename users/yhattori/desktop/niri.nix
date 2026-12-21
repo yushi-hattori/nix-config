@@ -58,7 +58,7 @@ let
   '';
 in
 {
-  home.packages = [ pkgs.xprop niriFullscreenInhibit pkgs.mission-center ];
+  home.packages = [ pkgs.xprop niriFullscreenInhibit pkgs.mission-center pkgs.nwg-drawer ];
 
   # btop is a terminal app (Terminal=true), which the DMS launcher can't spawn
   # on its own. Override its .desktop entry to launch inside Ghostty instead.
@@ -72,6 +72,10 @@ in
     Terminal=false
     Categories=System;Monitor;
   '';
+
+  # nwg-drawer styling — matches the DMS "Oxeo Deep" theme (auto-loaded from
+  # ~/.config/nwg-drawer/drawer.css).
+  home.file.".config/nwg-drawer/drawer.css".source = ./nwg-drawer/drawer.css;
 
   xdg.configFile = {
     "niri/config.kdl".source = ./niri/config.kdl;

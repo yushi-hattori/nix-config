@@ -1,0 +1,12 @@
+{
+    "id": "drawerLauncher",
+    "name": "App Drawer",
+    "description": "Opens nwg-drawer — the categorized app grid",
+    "version": "1.0.0",
+    "author": "yhattori",
+    "icon": "apps",
+    "type": "widget",
+    "component": "./DrawerLauncherWidget.qml",
+    "requires_dms": ">=1.5.0",
+    "permissions": ["process"]
+}

@@ -53,6 +53,10 @@ spawn-at-startup "systemctl" "--user" "import-environment" "DISPLAY" "WAYLAND_DI
 spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
 spawn-at-startup "systemctl" "--user" "start" "graphical-session.target"
 spawn-at-startup "niri-fullscreen-inhibit"
+// Resident nwg-drawer instance (the categorized app grid, opened with Mod+Space).
+// -r keeps it in memory so the grid opens instantly; -wm niri launches chosen
+// apps through `niri msg action spawn` so they inherit niri's environment.
+spawn-at-startup "nwg-drawer" "-r" "-wm" "niri"
 
 environment {
     DISPLAY ":0"
@@ -108,6 +112,7 @@ binds {
 
     // Apps
     Mod+E { spawn "nautilus"; }
+    Mod+Space { spawn "nwg-drawer"; }
 
     // Screenshots — grim capture + satty annotation. The pinned DMS (v2.1.2)
     // has no built-in editor, so satty stays as the annotation tool. Ctrl+Print
@@ -221,6 +226,10 @@ binds {
     Mod+Shift+E { quit; }
     Ctrl+Alt+Delete { quit; }
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    // Floating: Mod+V and Mod+Slash toggle the focused window between tiling
+    // and floating; Mod+Shift+V switches *focus* between the two layouts.
+    Mod+V { toggle-window-floating; }
+    Mod+Slash { toggle-window-floating; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
     Mod+Shift+P { power-off-monitors; }
 

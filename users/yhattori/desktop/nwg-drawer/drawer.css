@@ -1,0 +1,48 @@
+/* nwg-drawer — themed to match DMS "Oxeo Deep" (dark palette). */
+window {
+    background-color: rgba(0, 0, 0, 0.90);
+    color: #c2c2b0;
+}
+
+/* search entry */
+entry {
+    background-color: rgba(16, 24, 16, 0.85);
+    color: #d2d2d0;
+}
+
+button, image {
+    background: none;
+    border: none;
+}
+
+button:hover {
+    background-color: rgba(95, 135, 95, 0.25);
+}
+
+label {
+    color: #c2c2b0;
+}
+
+/* category filter buttons */
+#category-button {
+    margin: 0 10px 0 10px;
+    color: #78824b;
+}
+
+#pinned-box {
+    padding-bottom: 5px;
+    border-bottom: 1px dotted #2f472f;
+}
+
+#files-box {
+    padding: 5px;
+    border: 1px dotted #2f472f;
+    border-radius: 15px;
+}
+
+/* math operation result label */
+#math-label {
+    font-weight: bold;
+    font-size: 16px;
+    color: #5f875f;
+}

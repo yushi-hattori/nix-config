@@ -15,6 +15,12 @@ let
   settings = builtins.fromJSON (builtins.readFile ./dms/settings.json);
   mergedSettings = settings // {
     lockBeforeSuspend = true;
+    # Turn the backlight off as soon as the lock screen engages. On lid close
+    # niri locks first and *then* logind suspends — but s2idle suspend stalls
+    # for 3-20s in the kernel (see kernel.nix), during which the lock screen
+    # keeps the panel lit, so a closed lid visibly "stays on". Blanking on lock
+    # makes the screen go dark immediately and hides the stall.
+    lockScreenPowerOffMonitorsOnLock = true;
     acSuspendTimeout = 900; # seconds; 15 min (old hypridle idle timeout)
     batterySuspendTimeout = 900;
 
@@ -54,5 +60,9 @@ in
     ".config/dms/plugins/gpuStatus/GpuStatusDaemon.qml".source = ./dms/plugins/gpuStatus/GpuStatusDaemon.qml;
     ".config/dms/plugins/gpuStatus/GpuStatusBarWidget.qml".source = ./dms/plugins/gpuStatus/GpuStatusBarWidget.qml;
     ".config/dms/plugins/gpuStatus/GpuStatusDesktopWidget.qml".source = ./dms/plugins/gpuStatus/GpuStatusDesktopWidget.qml;
+    # Bar button that opens nwg-drawer (the categorized app grid).
+    ".config/dms/plugins/drawerLauncher/plugin.json".source = ./dms/plugins/drawerLauncher/plugin.json;
+    ".config/dms/plugins/drawerLauncher/DrawerLauncherWidget.qml".source = ./dms/plugins/drawerLauncher/DrawerLauncherWidget.qml;
+    ".config/dms/plugins/drawerLauncher/launch.sh".source = ./dms/plugins/drawerLauncher/launch.sh;
   };
 }

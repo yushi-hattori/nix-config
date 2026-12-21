@@ -88,6 +88,10 @@
         },
         {
           "enabled": true,
+          "id": "drawerLauncher"
+        },
+        {
+          "enabled": true,
           "groupActiveWorkspaceApps": true,
           "groupWorkspaceApps": true,
           "id": "workspaceSwitcher",
@@ -286,6 +290,10 @@
         },
         {
           "enabled": true,
+          "id": "drawerLauncher"
+        },
+        {
+          "enabled": true,
           "groupActiveWorkspaceApps": true,
           "id": "workspaceSwitcher",
           "showWorkspaceApps": true,
@@ -392,7 +400,7 @@
   "batteryNotifyLow": true,
   "batteryPostLockMonitorTimeout": 300,
   "batteryProfileName": "0",
-  "batterySuspendTimeout": 300,
+  "batterySuspendTimeout": 900,
   "blurBorderEnabled": false,
   "blurBorderSeeded": true,
   "blurEnabled": true,
@@ -509,36 +517,10 @@
       "id": "dw_1792559469656_zcq44xz27",
       "name": "Desktop Clock",
       "widgetType": "desktopClock"
-    },
-    {
-      "config": {
-        "displayPreferences": [
-          "all"
-        ]
-      },
-      "enabled": true,
-      "id": "dw_1796800701589_8l5e8qxmn",
-      "name": "GPU Status",
-      "widgetType": "gpuStatus"
     }
   ],
   "displayNameMode": "model",
-  "displayPreviousRefreshModes": {
-    "niri": {
-      "BOE NE135A1M-NY1": {
-        "mode": "2880x1920@120.000"
-      },
-      "BOE NE135A1M-NY1 Unknown": {
-        "mode": "2880x1920@120.000"
-      },
-      "desc:BOE NE135A1M-NY1": {
-        "mode": "2880x1920@120.000"
-      },
-      "eDP-1": {
-        "mode": "2880x1920@120.000"
-      }
-    }
-  },
+  "displayPreviousRefreshModes": {},
   "displayShowDisconnected": false,
   "dmsWindowsFloatingSeeded": [
     "niri"
@@ -734,6 +716,7 @@
   "lockAtStartup": true,
   "lockBeforeSuspend": true,
   "lockPamExternallyManaged": false,
+  "lockScreenPowerOffMonitorsOnLock": true,
   "lockScreenShowPowerActions": true,
   "lockScreenWidgetInstances": [
     {

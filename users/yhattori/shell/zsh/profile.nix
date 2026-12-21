@@ -3,8 +3,10 @@
 # Runs once at login. getty autologs the user in on tty1; this launches the
 # niri session there. The NIRI_SESSION_LAUNCHED guard is essential: niri-session
 # re-execs itself through a login shell (`exec -l $SHELL`), which re-sources
-# this file — without the guard it would recurse forever. Not exec'd: if niri
-# fails we fall through to a plain shell on tty1.
+# this file — without the guard it would recurse forever. Not exec'd: niri runs
+# in a relaunch loop, so "logout" (niri quit) lands back on DMS's lock screen
+# instead of a bare TTY; if niri crashes twice in quick succession the loop
+# breaks and falls through to a plain shell on tty1 for recovery.
 { ... }:
 {
   programs.zsh.profileExtra = ''
@@ -35,7 +37,25 @@
           printf 'debug {\n    render-drm-device "/dev/dri/by-path/pci-%s-render"\n}\n' "$pci_addr" > "$render_gpu"
         fi
       fi
-      niri-session
+      # Relaunch loop: quitting niri (logout) restarts the session rather than
+      # falling through to a bare TTY. DMS locks at startup (lockAtStartup), so
+      # a relaunch lands back on the lock screen. Guard against a crash loop:
+      # if niri exits twice within ~5s, break out to the shell for recovery.
+      crashes=0
+      while true; do
+        start=$SECONDS
+        niri-session
+        elapsed=$((SECONDS - start))
+        # niri-shutdown.target stops graphical-session.target asynchronously;
+        # give it a beat so the next launch doesn't race the teardown.
+        sleep 1
+        if [ "$elapsed" -lt 5 ]; then
+          crashes=$((crashes + 1))
+          [ "$crashes" -ge 2 ] && break
+        else
+          crashes=0
+        fi
+      done
     fi
   '';
 }
