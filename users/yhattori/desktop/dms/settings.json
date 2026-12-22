@@ -135,7 +135,7 @@
           "id": "gpuStatus"
         },
         {
-          "enabled": false,
+          "enabled": true,
           "id": "systemTray"
         },
         {
@@ -602,6 +602,8 @@
     }
   ],
   "enableFprint": true,
+  "fadeToDpmsGracePeriod": 30,
+  "fadeToLockGracePeriod": 30,
   "focusFollowsMouse": 0,
   "generateThemeAtStartup": true,
   "greeterWidgetInstances": [

@@ -1,0 +1,29 @@
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_dmub.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_dmub.c
+@@ -334,8 +334,26 @@ void dm_dmub_hw_resume(struct amdgpu_device *adev)
+ 	if (!dmub_srv) {
+ 		/* DMUB isn't supported on the ASIC. */
+ 		return;
+ 	}
+ 
++	/*
++	 * After S3/D3cold the DMCUB firmware and its mailbox/window register
++	 * state are gone (unlike s0ix, where the firmware survives). The
++	 * is_hw_init probe below reads DCN registers that are still power-gated
++	 * at this point, so on DCN 4.0.1 (which lacks is_hw_powered_up) it can
++	 * spuriously report the firmware as alive and skip the full
++	 * re-initialization, leaving the DMCUB dead and every later DMUB
++	 * command (DP AUX / link training) to time out. Force a full init on
++	 * the S3 path so the firmware is actually reloaded after power loss.
++	 */
++	if (adev->in_s3) {
++		r = dm_dmub_hw_init(adev);
++		if (r)
++			drm_err(adev_to_drm(adev),
++				"DMUB interface failed to initialize: status=%d\n", r);
++		return;
++	}
++
+ 	status = dmub_srv_is_hw_init(dmub_srv, &init);
+ 	if (status != DMUB_STATUS_OK)
+ 		drm_warn(adev_to_drm(adev), "DMUB hardware init check failed: %d\n", status);

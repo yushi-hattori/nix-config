@@ -74,6 +74,21 @@ in
       name = "amdgpu-gfx12.1-disable-xnack-retry";
       patch = ./patches/xnack-83a6cd7017cd.patch;
     }
+
+    # DMCUB/DMUB resume-after-D3cold fix — the eGPU's display firmware never
+    # comes back after s2idle. A dGPU in s2idle is treated as S3 (in_s3=true),
+    # so the DMCUB firmware + mailbox state are lost during D3cold suspend. But
+    # dm_dmub_hw_resume() relies only on dmub_srv_is_hw_init(), whose DCN 4.0.1
+    # probe reads still-power-gated registers (there is no is_hw_powered_up for
+    # DCN 4.0.1), spuriously reports the firmware as alive, and skips the full
+    # dm_dmub_hw_init() reload. The dead DMCUB then times out on every later
+    # command -> "DMCUB error" / "submit_channel_request timeout" / sdma1 reset.
+    # Fix: force a full dm_dmub_hw_init() when in_s3 is set. No upstream fix
+    # exists yet (verified against mainline). Drop if one lands.
+    {
+      name = "amdgpu-dmub-d3cold-resume-fix";
+      patch = ./patches/amdgpu-dmub-d3cold-resume-fix.patch;
+    }
   ];
 
 
