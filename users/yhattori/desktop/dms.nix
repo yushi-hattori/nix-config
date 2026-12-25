@@ -21,6 +21,10 @@ let
     # keeps the panel lit, so a closed lid visibly "stays on". Blanking on lock
     # makes the screen go dark immediately and hides the stall.
     lockScreenPowerOffMonitorsOnLock = true;
+    # The "fade to DPMS" feature (default on) makes the above blank a slow 30s
+    # fade instead of an instant off — which reads as "the screen never turns
+    # off". Disable it so locking powers the panel off immediately.
+    fadeToDpmsEnabled = false;
     acSuspendTimeout = 900; # seconds; 15 min (old hypridle idle timeout)
     batterySuspendTimeout = 900;
 

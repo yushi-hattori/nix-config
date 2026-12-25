@@ -2,10 +2,19 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
+import Quickshell.Io
 
 PluginComponent {
     id: root
     pluginId: "gpuStatus"
+
+    // Override the default left-click (popout) to re-enable the internal panel
+    // (eDP-1) before undocking the eGPU, so the desktop has a fallback display
+    // when the external monitors drop with the cable. This replaces the old
+    // Mod+Shift+D keybind. Idempotent — harmless if already undocked.
+    pillClickAction: function() {
+        undockPrep.running = true
+    }
 
     property string gpu: "…"
 
@@ -66,5 +75,10 @@ PluginComponent {
                 }
             }
         }
+    }
+
+    Process {
+        id: undockPrep
+        command: ["niri", "msg", "output", "eDP-1", "on"]
     }
 }

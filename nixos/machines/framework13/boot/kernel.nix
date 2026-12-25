@@ -20,11 +20,6 @@ in
   # Kernel parameters to fix s2idle suspend freezes on Framework 13 AMD + WD NVMe
   boot.kernelParams = [
     "nvme_core.default_ps_max_latency_us=0" # Fix WD_BLACK SN7100 DRAM-less NVMe APST suspend hang
-    "pm_debug_messages" # Extra suspend/resume logging to diagnose future s2idle hangs
-    # Detect (but don't panic on) CPU lockups during the silent s2idle hangs that have
-    # required hard resets. Log-only: without the *_panic sysctls, nmi_watchdog just
-    # prints a stack trace on a stuck CPU, so this can't itself cause an unwanted reboot.
-    "nmi_watchdog=1"
     # Disable the amdgpu MES (Micro Engine Scheduler) firmware: on RDNA 3.5/4
     # (gfx1150 iGPU + gfx1201 eGPU) it intermittently wedges and won't respond,
     # causing every failure mode we've hit: ring gfx timeout + "MES failed to

@@ -11,10 +11,11 @@
   # screen is the real login gate. Launched from zsh's profileExtra.
   services.getty.autologinUser = constants.user.name;
 
-  # Keep external displays usable in clamshell/docked mode.
+  # Suspend on lid close on both battery and AC; ignore it only when docked
+  # (clamshell mode with the eGPU's external display).
   services.logind.settings.Login = {
     HandleLidSwitch = "suspend";
-    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchExternalPower = "suspend";
     HandleLidSwitchDocked = "ignore";
   };
 

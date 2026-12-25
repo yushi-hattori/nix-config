@@ -41,5 +41,10 @@
     ACTION=="add", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="e0", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="ef", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="03", ATTR{power/wakeup}="enabled"
+
+    # PixArt PIXA3854 touchpad: generates spurious I2C interrupts that wake the
+    # system from s2idle within seconds of suspending (its wakeup active_count
+    # climbs into the tens of thousands). Disable its wakeup so suspend sticks.
+    ACTION=="add", SUBSYSTEM=="i2c", ATTR{name}=="PIXA3854:00", ATTR{power/wakeup}="disabled"
   '';
 }

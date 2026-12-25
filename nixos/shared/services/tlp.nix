@@ -10,8 +10,12 @@
       pd.enable = true;
 
       settings = {
-        CPU_SCALING_GOVERNOR_ON_AC = "schedutil";
-        CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";
+        # amd_pstate=active runs the amd-pstate-epp driver, which only exposes
+        # "performance"/"powersave" governors (not schedutil). The actual CPU
+        # behaviour is driven by the CPU_ENERGY_PERF_POLICY_* EPP values below,
+        # so keep the governor at "powersave" and let EPP do the tuning.
+        CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+        CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
         CPU_BOOST_ON_AC = 1;
         CPU_BOOST_ON_BAT = 0;
         CPU_SCALING_MIN_FREQ_ON_BAT = 400000;
@@ -37,8 +41,12 @@
         USB_AUTOSUSPEND_ON_AC = 0;
         USB_AUTOSUSPEND_DISABLE_ON_SHUTDOWN = 1;
 
+        # ABM (Adaptive Backlight Management) re-initializes the panel backlight
+        # when the level changes, so differing AC vs battery levels make the
+        # screen visibly blink off/on every power-source switch. Pin both to 0
+        # (off) to avoid the blink.
         AMDGPU_ABM_LEVEL_ON_AC = 0;
-        AMDGPU_ABM_LEVEL_ON_BAT = 3;
+        AMDGPU_ABM_LEVEL_ON_BAT = 0;
 
         DISK_IOSCHED = [ "none" ];
         DISK_APM_LEVEL_ON_BAT = "1 1";

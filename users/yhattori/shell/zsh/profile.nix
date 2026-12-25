@@ -39,21 +39,24 @@
       fi
       # Relaunch loop: quitting niri (logout) restarts the session rather than
       # falling through to a bare TTY. DMS locks at startup (lockAtStartup), so
-      # a relaunch lands back on the lock screen. Guard against a crash loop:
-      # if niri exits twice within ~5s, break out to the shell for recovery.
+      # a relaunch lands back on the lock screen. Only fall through to a shell
+      # after many consecutive rapid exits (a real niri config error); a longer
+      # backoff on crash means a transient disruption (logind restart, GPU
+      # reset) just relaunches niri instead of dumping us to the TTY.
       crashes=0
       while true; do
         start=$SECONDS
         niri-session
         elapsed=$((SECONDS - start))
-        # niri-shutdown.target stops graphical-session.target asynchronously;
-        # give it a beat so the next launch doesn't race the teardown.
-        sleep 1
         if [ "$elapsed" -lt 5 ]; then
           crashes=$((crashes + 1))
-          [ "$crashes" -ge 2 ] && break
+          [ "$crashes" -ge 10 ] && break
+          sleep 3
         else
           crashes=0
+          # niri-shutdown.target stops graphical-session.target asynchronously;
+          # give it a beat so the next launch doesn't race the teardown.
+          sleep 1
         fi
       done
     fi
