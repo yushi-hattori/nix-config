@@ -49,8 +49,23 @@
       pull-json "$d/client-settings.json" "$HOME/.t3/userdata/client-settings.json"
       pull-json "$d/keybindings.json" "$HOME/.t3/userdata/keybindings.json"
     }
+    # Copy the live JuhRadial / OpenLogi configs into the repo (see
+    # users/yhattori/services/juhradial-mx.nix and openlogi.nix). Run before
+    # every uphm. The activation writes them back as real writable files and
+    # re-applies the split overrides (JuhRadial radial only; OpenLogi rest).
+    juhradial-pull() {
+      pull-json \
+        "${constants.nixConfigDir}/users/${constants.user.name}/services/juhradial/config.json" \
+        "$HOME/.config/juhradial/config.json"
+    }
+    openlogi-pull() {
+      local dst="${constants.nixConfigDir}/users/${constants.user.name}/services/openlogi/config.toml"
+      [ -f "$HOME/.config/openlogi/config.toml" ] || return 0
+      local tmp="$dst.tmp"
+      cp "$HOME/.config/openlogi/config.toml" "$tmp" && mv "$tmp" "$dst"
+    }
     upfw() { cd ${constants.nixConfigDir} && sudo nixos-rebuild switch --flake .#framework13; }
-    uphm() { cd ${constants.nixConfigDir} && dms-pull && openchamber-pull && t3-pull && home-manager switch --flake .#yhattori@framework13 -b backup && niri msg action load-config-file; }
+    uphm() { cd ${constants.nixConfigDir} && dms-pull && openchamber-pull && t3-pull && juhradial-pull && openlogi-pull && home-manager switch --flake .#yhattori@framework13 -b backup && niri msg action load-config-file; }
     upall() { upfw && uphm; }
     update-bios() { fwupdmgr refresh --force && fwupdmgr get-updates && fwupdmgr update; }
 
@@ -86,8 +101,10 @@
       echo "  dms-pull         copy live DMS settings into the repo"
       echo "  openchamber-pull copy live OpenChamber prefs into the repo"
       echo "  t3-pull          copy live T3 Code settings into the repo"
+      echo "  juhradial-pull   copy live JuhRadial MX config into the repo"
+      echo "  openlogi-pull    copy live OpenLogi config into the repo"
       echo "  upfw             rebuild system (nixos-rebuild)"
-      echo "  uphm             rebuild home-manager (runs dms-pull + openchamber-pull + t3-pull first)"
+      echo "  uphm             rebuild home-manager (runs dms-pull + openchamber-pull + t3-pull + juhradial-pull + openlogi-pull first)"
       echo "  upall           upfw + uphm"
       echo "  update-bios     fwupdmgr update"
       echo "  update-t3code-nightly  bump T3 Code to the latest nightly (script)"

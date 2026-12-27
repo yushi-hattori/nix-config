@@ -74,21 +74,7 @@ in
     ACTION=="remove", SUBSYSTEM=="pci", ATTR{vendor}=="0x1002", ATTR{class}=="0x03*", RUN+="${systemdRun} --no-block --on-active=3 --collect ${systemctl} try-restart ollama.service"
   '';
 
-  # TODO: open-webui broken in nixpkgs 20261017 (makeWrapper rejects --set FRONTEND_BUILD_DIR, same wrapper-hook
-  # regression as hplip). Re-enable after upstream fix. ollama itself is unaffected.
-  # services.open-webui = {
-  #   enable = true;
-  #   port = 8080;
-  #   environment = {
-  #     OLLAMA_API_BASE_URL = "http://127.0.0.1:11434";
-  #     WEBUI_AUTH = "False";
-  #     ENABLE_RAG_WEB_SEARCH = "True";
-  #     DATA_DIR = "/var/lib/open-webui";
-  #   };
-  # };
-
   networking.firewall.allowedTCPPorts = [
     11434
-    8080
   ];
 }

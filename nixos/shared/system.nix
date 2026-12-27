@@ -20,6 +20,13 @@ in
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
+
+    # Build parallelism: cap concurrent derivations and per-job cores so a full
+    # rebuild saturates the 24 threads (4 x 6) without oversubscribing, while a
+    # single big build leaves headroom for interactive use. For a one-off
+    # full-speed build, pass `--option cores 24`.
+    max-jobs = 4;
+    cores = 6;
   };
 
   # Passwordless sudo (wheel group)
@@ -114,6 +121,7 @@ in
     mesa
     usbutils
     pciutils
+    mold # fast linker for manual `cargo build` (see ~/.cargo/config.toml)
     claude-code
     efibootmgr # DMS "reboot to another OS" (sets UEFI BootNext)
   ];

@@ -92,6 +92,14 @@ window-rule {
     default-window-height { proportion 0.8; }
 }
 
+// Satty annotation windows should float (not tile/fullscreen) when opened
+// from a screenshot command.
+window-rule {
+    match app-id=r#"^(com\.gabm\.satty|satty)$"#
+    open-floating true
+    open-fullscreen false
+}
+
 window-rule {
     match app-id="^Autodesk Fusion 360$" title="already open"
     open-floating true
@@ -117,10 +125,10 @@ binds {
     // Screenshots — grim capture + satty annotation. The pinned DMS (v2.1.2)
     // has no built-in editor, so satty stays as the annotation tool. Ctrl+Print
     // and Alt+Print use niri's native capture (DMS pipes those into satty too).
-    Print { spawn-sh "grim -t ppm - | satty --filename - --fullscreen --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
+    Print { spawn-sh "grim -t ppm - | satty --filename - --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
-    Ctrl+Shift+S { spawn-sh "grim -g \"$(slurp)\" -t ppm - | satty --filename - --fullscreen --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
+    Ctrl+Shift+S { spawn-sh "grim -g \"$(slurp)\" -t ppm - | satty --filename - --copy-command wl-copy --output-filename \"~/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard"; }
 
     // Window management
     Mod+S { expel-window-from-column; }

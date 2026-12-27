@@ -250,6 +250,26 @@
         "type": "github"
       }
     },
+    "juhradial-mx": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797826873,
+        "narHash": "sha256-YfmoIYrNk58ALz4/d80vNoM+ncyyYw7cHsLAKPVSpnM=",
+        "owner": "JuhLabs",
+        "repo": "juhradial-mx",
+        "rev": "06817758e8fda722b10f06f597db58be8a78c2cb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "JuhLabs",
+        "repo": "juhradial-mx",
+        "type": "github"
+      }
+    },
     "lanzaboote": {
       "inputs": {
         "crane": "crane",
@@ -451,6 +471,7 @@
         "dsearch": "dsearch",
         "hardware": "hardware",
         "home-manager": "home-manager",
+        "juhradial-mx": "juhradial-mx",
         "lanzaboote": "lanzaboote",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs_2",

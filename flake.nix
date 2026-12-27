@@ -69,6 +69,14 @@
       url = "github:duxlabs-dev/dux-search";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # JuhRadial MX — radial menu + Logitech MX control for Linux. Its overlay
+    # supports niri natively via gtk4-layer-shell (unlike OpenLogi's GPUI/Wayland
+    # overlay). NixOS module: services.juhradial-mx.
+    juhradial-mx = {
+      url = "github:JuhLabs/juhradial-mx";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -86,7 +94,7 @@
           ./nixos/machines/${constants.hostname}
           {
             nixpkgs.config.allowUnfree = true;
-            nixpkgs.overlays = [ overlays.openchamber overlays.xwayland-satellite-dark ];
+            nixpkgs.overlays = [ overlays.openchamber overlays.juhradial-mx overlays.xwayland-satellite-dark ];
           }
         ];
       };
@@ -100,6 +108,7 @@
               overlays.stable-packages
               overlays.nmtui-go
               overlays.openchamber
+              overlays.juhradial-mx
               overlays.qtengine
               overlays.t3code-nightly
               inputs.antigravity-nix.overlays.default

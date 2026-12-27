@@ -15,16 +15,10 @@ let
   settings = builtins.fromJSON (builtins.readFile ./dms/settings.json);
   mergedSettings = settings // {
     lockBeforeSuspend = true;
-    # Turn the backlight off as soon as the lock screen engages. On lid close
-    # niri locks first and *then* logind suspends — but s2idle suspend stalls
-    # for 3-20s in the kernel (see kernel.nix), during which the lock screen
-    # keeps the panel lit, so a closed lid visibly "stays on". Blanking on lock
-    # makes the screen go dark immediately and hides the stall.
-    lockScreenPowerOffMonitorsOnLock = true;
-    # The "fade to DPMS" feature (default on) makes the above blank a slow 30s
-    # fade instead of an instant off — which reads as "the screen never turns
-    # off". Disable it so locking powers the panel off immediately.
-    fadeToDpmsEnabled = false;
+    # Blanking the panel on lock was making every boot go straight to a dark
+    # screen (it fires on the startup lock too, not just lid-close). Force it
+    # off; the suspend itself blanks the panel, so this extra blank isn't needed.
+    lockScreenPowerOffMonitorsOnLock = false;
     acSuspendTimeout = 900; # seconds; 15 min (old hypridle idle timeout)
     batterySuspendTimeout = 900;
 
