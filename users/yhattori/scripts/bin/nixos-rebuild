@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Wrap nixos-rebuild so every invocation (including agents that run
+# `sudo nixos-rebuild` directly instead of `upfw`) pulls the live app settings
+# into the repo before switching. settings-pull drops back to the invoking
+# user when run through sudo.
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+"$script_dir/settings-pull"
+
+# Run the real nixos-rebuild (the next one on PATH, skipping this wrapper).
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+IFS=: read -ra dirs <<< "${PATH:-}"
+for dir in "${dirs[@]}"; do
+  [ -n "$dir" ] || continue
+  candidate="$dir/nixos-rebuild"
+  [ -x "$candidate" ] || continue
+  if [ "$(readlink -f "$candidate" 2>/dev/null || echo "$candidate")" = "$self" ]; then
+    continue
+  fi
+  exec "$candidate" "$@"
+done
+
+echo "nixos-rebuild wrapper: real nixos-rebuild not found in PATH" >&2
+exit 127

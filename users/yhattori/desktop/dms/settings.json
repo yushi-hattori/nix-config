@@ -718,7 +718,7 @@
   "lockAtStartup": true,
   "lockBeforeSuspend": true,
   "lockPamExternallyManaged": false,
-  "lockScreenPowerOffMonitorsOnLock": true,
+  "lockScreenPowerOffMonitorsOnLock": false,
   "lockScreenShowPowerActions": true,
   "lockScreenWidgetInstances": [
     {
@@ -876,7 +876,8 @@
   },
   "showSeconds": true,
   "showWeekNumber": false,
-  "soundNewNotification": false,
+  "soundLogin": true,
+  "soundNewNotification": true,
   "spotlightSectionViewModes": {
     "apps": "grid"
   },
@@ -885,6 +886,10 @@
   "touchpadAccelProfile": "default",
   "touchpadNaturalScroll": false,
   "touchpadScrollFactor": 1,
+  "updaterCheckOnStart": true,
+  "updaterNotify": true,
+  "updaterUpgradeInWindow": true,
   "useAutoLocation": true,
-  "useFahrenheit": true
+  "useFahrenheit": true,
+  "useSystemSoundTheme": true
 }

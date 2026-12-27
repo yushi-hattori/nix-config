@@ -28,6 +28,12 @@
 #   dms-pull           copy live DMS settings into repo      shell/zsh/functions.nix
 #   openchamber-pull   copy live OpenChamber prefs into repo shell/zsh/functions.nix
 #   t3-pull            copy live T3 Code settings into repo  shell/zsh/functions.nix
+#   juhradial-pull     copy live JuhRadial MX config into repo shell/zsh/functions.nix
+#   openlogi-pull      copy live OpenLogi config into repo   shell/zsh/functions.nix
+#   nautilus-pull      copy live Files/file-chooser settings scripts/bin/settings-pull
+#   mimeapps-pull      copy live default-app associations   scripts/bin/settings-pull
+#   files-pull         nautilus-pull + mimeapps-pull         shell/zsh/functions.nix
+#   settings-pull      run all pulls (auto before rebuilds)  scripts/bin/settings-pull
 #   upfw               rebuild system                        shell/zsh/functions.nix
 #   uphm               rebuild home-manager                  shell/zsh/functions.nix
 #   upall              upfw + uphm                           shell/zsh/functions.nix

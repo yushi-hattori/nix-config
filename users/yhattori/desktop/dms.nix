@@ -3,17 +3,18 @@
 # Enables DMS as a user service (systemd). DMS's lock screen is the login gate.
 #
 # DMS's settings.json is kept declarative: `dms-pull` (shell/zsh/functions.nix)
-# copies the live file into ./dms/settings.json before every `uphm`, and the
-# activation below writes it back out as a real (writable) file. We can't use a
-# home-manager symlink here because DMS needs to write to it at runtime.
+# copies the live file into ./dms/settings.json before every rebuild, and the
+# activation below writes it back out as a real (writable) file at activation
+# time (using the freshly-pulled repo copy, not a build-time snapshot). We
+# can't use a home-manager symlink here because DMS needs to write to it at
+# runtime.
 #
 # Power/lock settings are overlaid on top of the pulled settings so they survive
 # the live->repo round-trip (DMS only writes them when changed in its UI, and
 # its defaults are lock-before-suspend=false and never suspend).
-{ inputs, pkgs, lib, ... }:
+{ inputs, constants, pkgs, lib, ... }:
 let
-  settings = builtins.fromJSON (builtins.readFile ./dms/settings.json);
-  mergedSettings = settings // {
+  overrides = {
     lockBeforeSuspend = true;
     # Blanking the panel on lock was making every boot go straight to a dark
     # screen (it fires on the startup lock too, not just lid-close). Force it
@@ -44,10 +45,12 @@ in
     enableSystemMonitoring = false; # dgop
   };
 
-  home.activation.dms-settings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      ${pkgs.writeText "dms-settings.json" (builtins.toJSON mergedSettings)} \
-      "$HOME/.config/dms/settings.json"
+  home.activation.dms-settings = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
+    dms_tmp="$(${pkgs.coreutils}/bin/mktemp)"
+    ${pkgs.jq}/bin/jq --argjson overrides '${builtins.toJSON overrides}' '. + $overrides' \
+      "${constants.nixConfigDir}/users/${constants.user.name}/desktop/dms/settings.json" > "$dms_tmp"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$dms_tmp" "$HOME/.config/dms/settings.json"
+    ${pkgs.coreutils}/bin/rm -f "$dms_tmp"
   '';
 
   # GPU status widget — shows whether the desktop renders on the eGPU/iGPU.

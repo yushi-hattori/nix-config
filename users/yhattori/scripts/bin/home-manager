@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Wrap home-manager so every invocation (including agent shells that bypass
+# `uphm`) pulls the live app settings into the repo before switching.
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+"$script_dir/settings-pull"
+
+# Run the real home-manager (the next one on PATH, skipping this wrapper).
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+IFS=: read -ra dirs <<< "${PATH:-}"
+for dir in "${dirs[@]}"; do
+  [ -n "$dir" ] || continue
+  candidate="$dir/home-manager"
+  [ -x "$candidate" ] || continue
+  if [ "$(readlink -f "$candidate" 2>/dev/null || echo "$candidate")" = "$self" ]; then
+    continue
+  fi
+  exec "$candidate" "$@"
+done
+
+echo "home-manager wrapper: real home-manager not found in PATH" >&2
+exit 127

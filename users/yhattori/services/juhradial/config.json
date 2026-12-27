@@ -58,10 +58,10 @@
   "haptics": {
     "debounce_ms": 20,
     "default_pattern": "subtle_collision",
-    "enabled": false,
-    "intensity": 0,
-    "level": null,
-    "monitor_switch_enabled": false,
+    "enabled": true,
+    "intensity": 70,
+    "level": 25,
+    "monitor_switch_enabled": true,
     "panel_force": null,
     "per_event": {
       "confirm": "subtle_collision",
@@ -78,14 +78,16 @@
       "window_switch": "whisper_collision"
     },
     "per_event_enabled": {
-      "confirm": false,
-      "dpi_change": false,
-      "gesture_tick": false,
-      "host_arrive": false,
-      "invalid": false,
-      "low_battery": false,
-      "menu_appear": false,
-      "slice_change": false
+      "confirm": true,
+      "dpi_change": true,
+      "gesture_tick": true,
+      "host_arrive": true,
+      "invalid": true,
+      "low_battery": true,
+      "macro_finish": true,
+      "macro_start": true,
+      "menu_appear": true,
+      "slice_change": true
     },
     "reentry_debounce_ms": 50,
     "slice_debounce_ms": 20,
@@ -113,68 +115,68 @@
     "easy_switch_shortcuts": false,
     "slices": [
       {
-        "label": "DMS Settings",
         "action_id": "dms_settings",
-        "type": "exec",
-        "command": "dms ipc call settings open",
         "color": "teal",
-        "icon": "emblem-system-symbolic"
+        "command": "dms ipc call settings open",
+        "icon": "emblem-system-symbolic",
+        "label": "DMS Settings",
+        "type": "exec"
       },
       {
-        "label": "Sleep",
         "action_id": "sleep",
-        "type": "exec",
-        "command": "systemctl suspend",
         "color": "red",
-        "icon": "/home/yhattori/.config/juhradial/icons/sleep.svg"
+        "command": "systemctl suspend",
+        "icon": "/home/yhattori/.config/juhradial/icons/sleep.svg",
+        "label": "Sleep",
+        "type": "exec"
       },
       {
-        "label": "Zen",
         "action_id": "zen",
-        "type": "exec",
-        "command": "juhradial-launch zen-twilight dms ipc call defaultApp browser",
         "color": "sapphire",
-        "icon": "/home/yhattori/.config/juhradial/icons/zen.png"
+        "command": "juhradial-launch zen-twilight dms ipc call defaultApp browser",
+        "icon": "/home/yhattori/.config/juhradial/icons/zen.png",
+        "label": "Zen",
+        "type": "exec"
       },
       {
-        "label": "Discord",
         "action_id": "discord",
-        "type": "exec",
-        "command": "juhradial-launch discord-ptb DiscordPTB",
         "color": "mauve",
-        "icon": "/home/yhattori/.config/juhradial/icons/discord.png"
+        "command": "juhradial-launch discord-ptb DiscordPTB",
+        "icon": "/home/yhattori/.config/juhradial/icons/discord.png",
+        "label": "Discord",
+        "type": "exec"
       },
       {
-        "label": "Spotify",
         "action_id": "spotify",
-        "type": "exec",
+        "color": "green",
         "command": "juhradial-launch Spotify spotify",
-        "color": "green",
-        "icon": "/home/yhattori/.config/juhradial/icons/spotify.png"
+        "icon": "/home/yhattori/.config/juhradial/icons/spotify.png",
+        "label": "Spotify",
+        "type": "exec"
       },
       {
-        "label": "T3",
         "action_id": "t3",
-        "type": "exec",
-        "command": "juhradial-launch com.t3tools.T3Code t3code-desktop",
         "color": "green",
-        "icon": "/home/yhattori/.config/juhradial/icons/t3code.png"
+        "command": "juhradial-launch com.t3tools.T3Code t3code-desktop",
+        "icon": "/home/yhattori/.config/juhradial/icons/t3code.png",
+        "label": "T3",
+        "type": "exec"
       },
       {
-        "label": "Notes",
         "action_id": "notes",
-        "type": "exec",
-        "command": "dms ipc call notepad open",
         "color": "yellow",
-        "icon": "/home/yhattori/.config/juhradial/icons/notes.svg"
+        "command": "dms ipc call notepad open",
+        "icon": "/home/yhattori/.config/juhradial/icons/notes.svg",
+        "label": "Notes",
+        "type": "exec"
       },
       {
-        "label": "Screenshot",
         "action_id": "screenshot",
-        "type": "exec",
-        "command": "juhradial-launch com.gabm.satty sh -c 'grim -g \"$(slurp)\" -t ppm - | satty --filename - --copy-command wl-copy --output-filename \"$HOME/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard'",
         "color": "blue",
-        "icon": "camera-photo-symbolic"
+        "command": "juhradial-launch com.gabm.satty sh -c 'grim -g \"$(slurp)\" -t ppm - | satty --filename - --copy-command wl-copy --output-filename \"$HOME/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard'",
+        "icon": "camera-photo-symbolic",
+        "label": "Screenshot",
+        "type": "exec"
       }
     ]
   },

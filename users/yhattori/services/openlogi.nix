@@ -7,11 +7,10 @@
 #
 # OpenLogi's config stays declarative like DMS / T3 / OpenChamber:
 # `openlogi-pull` (shell/zsh/functions.nix) copies the live config into
-# ./openlogi/config.toml before every `uphm`, and the activation writes it back
-# as a real writable file (OpenLogi rewrites it at runtime). We pin HapticPanel
-# to None on top of the pulled config so JuhRadial MX keeps owning the radial
-# menu while OpenLogi owns everything else.
-{ pkgs, lib, ... }:
+# ./openlogi/config.toml before every rebuild, and the activation writes it back
+# as a real writable file from the freshly-pulled repo copy (OpenLogi rewrites
+# it at runtime). Whatever is set in the app's UI is preserved verbatim.
+{ pkgs, lib, constants, ... }:
 {
   systemd.user.services.openlogi-agent = {
     Unit = {
@@ -31,9 +30,9 @@
     };
   };
 
-  home.activation.openlogi-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 ${./openlogi/config.toml} "$HOME/.config/openlogi/config.toml"
-    # Split invariant: JuhRadial owns the Haptic Sense Panel (radial menu).
-    $DRY_RUN_CMD ${pkgs.perl}/bin/perl -0pi -e 's/^HapticPanel\s*=.*$/HapticPanel = "None"/m; s/^\[[^\n]*\.disabled_gestures\.HapticPanel\]\n(?:(?!\[)[^\n]*\n)*//m' "$HOME/.config/openlogi/config.toml"
+  home.activation.openlogi-config = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
+      "${constants.nixConfigDir}/users/${constants.user.name}/services/openlogi/config.toml" \
+      "$HOME/.config/openlogi/config.toml"
   '';
 }

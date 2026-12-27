@@ -12,36 +12,12 @@
 #
 # JuhRadial's config stays declarative like the other apps: `juhradial-pull`
 # (shell/zsh/functions.nix) copies the live config into ./juhradial/config.json
-# before every `uphm`, and the activation writes it back as a real writable
-# file (JuhRadial rewrites it at runtime). Split overrides are merged on top so
-# OpenLogi keeps owning everything except the radial menu.
-{ pkgs, lib, inputs, ... }:
+# before every rebuild, and the activation writes it back as a real writable
+# file from the freshly-pulled repo copy (JuhRadial rewrites it at runtime).
+# UI changes are preserved verbatim.
+{ pkgs, lib, inputs, constants, ... }:
 let
   juhradial = pkgs.juhradial-mx-patched;
-
-  liveConfig = builtins.fromJSON (builtins.readFile ./juhradial/config.json);
-
-  # Keep OpenLogi as the owner of gesture button, haptics, thumbwheel and
-  # startup; JuhRadial only serves the radial menu on the Haptic Sense Panel.
-  mergedConfig = liveConfig // {
-    buttons = (liveConfig.buttons or {}) // {
-      gesture = "none";
-      custom = builtins.removeAttrs (liveConfig.buttons.custom or {}) [ "gesture" ];
-    };
-    haptics = (liveConfig.haptics or {}) // {
-      enabled = false;
-      intensity = 0;
-      level = null;
-      panel_force = null;
-    };
-    thumbwheel = (liveConfig.thumbwheel or {}) // {
-      mode = "off";
-      invert = false;
-    };
-    app = (liveConfig.app or {}) // {
-      start_at_login = false;
-    };
-  };
 
   gtkRuntimeLibs = with pkgs; [
     glib
@@ -148,9 +124,9 @@ in
     };
   };
 
-  home.activation.juhradial-config = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.juhradial-config = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      ${pkgs.writeText "juhradial-config.json" (builtins.toJSON mergedConfig)} \
+      "${constants.nixConfigDir}/users/${constants.user.name}/services/juhradial/config.json" \
       "$HOME/.config/juhradial/config.json"
   '';
 

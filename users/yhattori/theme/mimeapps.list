@@ -1,0 +1,26 @@
+[Added Associations]
+model/3mf=com.orcaslicer.OrcaSlicer.desktop;
+
+[Default Applications]
+application/pdf=org.pwmt.zathura.desktop
+application/xhtml+xml=zen-twilight.desktop
+image/gif=org.gnome.Loupe.desktop
+image/jpeg=org.gnome.Loupe.desktop
+image/png=org.gnome.Loupe.desktop
+image/webp=org.gnome.Loupe.desktop
+inode/directory=org.gnome.Nautilus.desktop
+text/html=zen-twilight.desktop
+video/mp4=vlc.desktop
+video/mpeg=vlc.desktop
+video/quicktime=vlc.desktop
+video/webm=vlc.desktop
+video/x-matroska=vlc.desktop
+video/x-ms-wmv=vlc.desktop
+video/x-msvideo=vlc.desktop
+x-scheme-handler/about=zen-twilight.desktop
+x-scheme-handler/http=zen-twilight.desktop
+x-scheme-handler/https=zen-twilight.desktop
+x-scheme-handler/unknown=zen-twilight.desktop
+model/3mf=com.orcaslicer.OrcaSlicer.desktop
+
+[Removed Associations]

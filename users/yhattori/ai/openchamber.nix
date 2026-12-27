@@ -5,41 +5,36 @@
 #
 # OpenChamber's user profile (~/.config/openchamber/preferences.json) is kept
 # declarative: `openchamber-pull` (shell/zsh/functions.nix) copies the live
-# file into ./openchamber/preferences.json before every `uphm`, and the
-# activation below writes it back out as a real (writable) file. We can't use a
-# home-manager symlink here because OpenChamber rewrites it at runtime.
+# file into ./openchamber/preferences.json before every rebuild, and the
+# activation below writes it back out as a real (writable) file at activation
+# time (using the freshly-pulled repo copy, not a build-time snapshot). We
+# can't use a home-manager symlink here because OpenChamber rewrites it at
+# runtime.
 #
 # Only `preferences.json` (the user profile) is declared. The sibling
 # `settings.json` is instance state (projects + lastOpenedAt, window state) and
 # `relay-identity.json` / `git-credential-endpoint.json` hold secrets, so those
 # stay live-only.
-{ pkgs, lib, ... }:
+{ constants, pkgs, lib, ... }:
 let
-  preferences = builtins.fromJSON (builtins.readFile ./openchamber/preferences.json);
-
   # Declarative overrides, re-applied on top of the pulled profile after every
-  # `uphm` so they survive the live->repo round-trip. Add any key you want
+  # rebuild so they survive the live->repo round-trip. Add any key you want
   # pinned here; everything else is taken verbatim from the pull.
   overrides = {
     reportUsage = false; # never send usage/telemetry
   };
-
-  # Same field set as the pull, but with each override's `value` forced while
-  # its `updatedAt`/`surfaces` are preserved.
-  mergedFields =
-    preferences.fields
-    // builtins.mapAttrs
-      (name: value: (preferences.fields.${name} or {}) // { value = value; })
-      overrides;
-
-  mergedPreferences = preferences // { fields = mergedFields; };
 in
 {
   home.packages = [ pkgs.openchamber-desktop ];
 
-  home.activation.openchamber-preferences = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      ${pkgs.writeText "openchamber-preferences.json" (builtins.toJSON mergedPreferences)} \
-      "$HOME/.config/openchamber/preferences.json"
+  home.activation.openchamber-preferences = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
+    oc_tmp="$(${pkgs.coreutils}/bin/mktemp)"
+    ${pkgs.jq}/bin/jq --argjson overrides '${builtins.toJSON overrides}' '
+      .fields = ((.fields // {})
+        | reduce ($overrides | to_entries[]) as $e (.;
+            .[$e.key] = ((.[$e.key] // {}) + {value: $e.value})))
+    ' "${constants.nixConfigDir}/users/${constants.user.name}/ai/openchamber/preferences.json" > "$oc_tmp"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$oc_tmp" "$HOME/.config/openchamber/preferences.json"
+    ${pkgs.coreutils}/bin/rm -f "$oc_tmp"
   '';
 }

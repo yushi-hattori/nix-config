@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# settings-pull — copy live application settings into this repo.
+#
+# Run before every home-manager / NixOS rebuild (the home-manager and
+# nixos-rebuild wrappers in this directory do it automatically), so the
+# activation step writes back the latest live values instead of overwriting
+# changes made in the apps with stale repo copies.
+#
+# Usage: settings-pull [component...]
+# Components: dms openchamber t3 juhradial openlogi nautilus mimeapps
+# No arguments (or "all") runs every component.
+set -euo pipefail
+
+REPO="${NIX_CONFIG_DIR:-/home/yhattori/nix-config}"
+USER_DIR="$REPO/users/yhattori"
+
+# If invoked through sudo (e.g. `sudo nixos-rebuild` from the wrapper), drop
+# back to the invoking user so pulled files stay owned by the user. If root
+# invoked us directly with no SUDO_USER, use the repo owner.
+if [ "$(id -u)" -eq 0 ]; then
+  target="${SUDO_USER:-}"
+  if [ -z "$target" ] || [ "$target" = root ]; then
+    target="$(stat -c %U "$REPO" 2>/dev/null || true)"
+  fi
+  if [ -n "$target" ] && [ "$target" != root ]; then
+    target_home="$(getent passwd "$target" | cut -d: -f6)"
+    target_uid="$(id -u "$target")"
+    # Build a clean user environment instead of inheriting sudo's root-owned
+    # XDG_* paths (which would make dconf look under /root).
+    env_args=(
+      "HOME=$target_home"
+      "USER=$target"
+      "LOGNAME=$target"
+      "PATH=$target_home/.nix-profile/bin:/run/current-system/sw/bin:/run/wrappers/bin:/usr/local/bin:/usr/bin:/bin"
+      "XDG_CONFIG_HOME=$target_home/.config"
+      "XDG_DATA_HOME=$target_home/.local/share"
+      "XDG_CACHE_HOME=$target_home/.cache"
+      "XDG_STATE_HOME=$target_home/.local/state"
+      "XDG_CONFIG_DIRS=/etc/xdg"
+      "XDG_DATA_DIRS=/run/current-system/sw/share:/etc/profiles/per-user/$target/share:$target_home/.nix-profile/share"
+      "LANG=C.UTF-8"
+    )
+    if [ -S "/run/user/$target_uid/bus" ]; then
+      env_args+=(
+        "XDG_RUNTIME_DIR=/run/user/$target_uid"
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$target_uid/bus"
+      )
+    fi
+    exec "$(command -v runuser || echo /run/current-system/sw/bin/runuser)" \
+      -u "$target" -- env "${env_args[@]}" \
+      "$target_home/.local/bin/settings-pull" "$@"
+  fi
+fi
+
+HOME_DIR="${HOME:?HOME is not set}"
+PATH="$HOME_DIR/.nix-profile/bin:/run/current-system/sw/bin:/run/wrappers/bin:${PATH:-}"
+export PATH
+
+# pull-json <dst> <src...> — copy the first existing source into <dst> in the
+# repo, atomically, with keys sorted + pretty-printed (stable diffs). No-op if
+# none of the sources exist.
+pull_json() {
+  local dst="$1" src="" tmp
+  shift
+  for f in "$@"; do
+    if [ -f "$f" ]; then src="$f"; break; fi
+  done
+  [ -n "$src" ] || return 0
+  tmp="$(mktemp "$dst.XXXXXX")"
+  if jq -S . "$src" > "$tmp"; then
+    chmod 644 "$tmp"
+    mv "$tmp" "$dst"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+# pull-file <dst> <src...> — like pull-json but for files copied verbatim
+# (TOML, mimeapps.list).
+pull_file() {
+  local dst="$1" src="" tmp
+  shift
+  for f in "$@"; do
+    if [ -f "$f" ]; then src="$f"; break; fi
+  done
+  [ -n "$src" ] || return 0
+  tmp="$(mktemp "$dst.XXXXXX")"
+  if cp "$src" "$tmp" && [ -s "$tmp" ]; then
+    chmod 644 "$tmp"
+    mv "$tmp" "$dst"
+  else
+    rm -f "$tmp"
+  fi
+}
+
+# Dump a dconf subtree. Falls back to a private dbus session when there is no
+# session bus in the environment (e.g. a bare agent shell).
+dconf_dump() {
+  local dir="$1"
+  if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    dconf dump "$dir"
+  else
+    dbus-run-session -- dconf dump "$dir" 2>/dev/null
+  fi
+}
+
+# pull-dconf <dst> <dir> [skip-section] — copy a live dconf subtree into the
+# repo as an INI file (loaded back by theme/dconf.nix). skip-section drops
+# one section (used to keep Nautilus window geometry live-only).
+pull_dconf() {
+  local dst="$1" dir="$2" filter="${3:-}" tmp
+  tmp="$(mktemp "$dst.XXXXXX")"
+  if dconf_dump "$dir" | awk -v skip="$filter" '
+    /^\[/ { skipping = (skip != "" && $0 == skip) }
+    !skipping {
+      lines[++n] = $0
+      if ($0 != "") last = n
+    }
+    END { for (i = 1; i <= last; i++) print lines[i] }
+  ' > "$tmp"; then
+    # Keep the repo defaults if the live subtree is empty (e.g. fresh profile).
+    if [ -s "$tmp" ]; then
+      chmod 644 "$tmp"
+      mv "$tmp" "$dst"
+    else
+      rm -f "$tmp"
+    fi
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+pull_dms() {
+  pull_json \
+    "$USER_DIR/desktop/dms/settings.json" \
+    "$HOME_DIR/.config/dms/settings.json" \
+    "$HOME_DIR/.config/DankMaterialShell/settings.json"
+}
+
+pull_openchamber() {
+  pull_json \
+    "$USER_DIR/ai/openchamber/preferences.json" \
+    "$HOME_DIR/.config/openchamber/preferences.json"
+}
+
+pull_t3() {
+  local d="$USER_DIR/ai/t3"
+  pull_json "$d/settings.json" "$HOME_DIR/.t3/userdata/settings.json"
+  pull_json "$d/client-settings.json" "$HOME_DIR/.t3/userdata/client-settings.json"
+  pull_json "$d/keybindings.json" "$HOME_DIR/.t3/userdata/keybindings.json"
+}
+
+pull_juhradial() {
+  pull_json \
+    "$USER_DIR/services/juhradial/config.json" \
+    "$HOME_DIR/.config/juhradial/config.json"
+}
+
+pull_openlogi() {
+  pull_file \
+    "$USER_DIR/services/openlogi/config.toml" \
+    "$HOME_DIR/.config/openlogi/config.toml"
+}
+
+pull_nautilus() {
+  local d="$USER_DIR/theme"
+  pull_dconf "$d/nautilus.dconf" /org/gnome/nautilus/ '[window-state]'
+  pull_dconf "$d/gtk3-file-chooser.dconf" /org/gtk/settings/file-chooser/
+  pull_dconf "$d/gtk4-file-chooser.dconf" /org/gtk/gtk4/settings/file-chooser/
+}
+
+pull_mimeapps() {
+  pull_file \
+    "$USER_DIR/theme/mimeapps.list" \
+    "$HOME_DIR/.config/mimeapps.list" \
+    "$HOME_DIR/.local/share/applications/mimeapps.list"
+}
+
+if [ "$#" -eq 0 ]; then
+  set -- all
+fi
+
+expanded=()
+for arg in "$@"; do
+  if [ "$arg" = all ]; then
+    expanded+=(dms openchamber t3 juhradial openlogi nautilus mimeapps)
+  else
+    expanded+=("$arg")
+  fi
+done
+
+for target in "${expanded[@]}"; do
+  case "$target" in
+    dms) pull_dms ;;
+    openchamber) pull_openchamber ;;
+    t3) pull_t3 ;;
+    juhradial) pull_juhradial ;;
+    openlogi) pull_openlogi ;;
+    nautilus) pull_nautilus ;;
+    mimeapps) pull_mimeapps ;;
+    -h|--help)
+      echo "usage: settings-pull [dms|openchamber|t3|juhradial|openlogi|nautilus|mimeapps|all]..."
+      exit 0
+      ;;
+    *)
+      echo "settings-pull: unknown component: $target" >&2
+      exit 2
+      ;;
+  esac
+done
