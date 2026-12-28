@@ -8,7 +8,7 @@ include "centering.kdl"
 // would otherwise pick it as the primary render node, forcing every frame
 // through a cross-GPU copy iGPU -> eGPU (~140 FPS instead of ~250). Empty on
 // mobile boots so niri renders on the iGPU as normal.
-include "render-gpu.kdl"
+include optional=true "render-gpu.kdl"
 
 input {
     keyboard {

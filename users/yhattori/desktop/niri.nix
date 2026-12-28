@@ -56,9 +56,278 @@ let
       sleep 0.5
     done
   '';
+
+  # Regenerate ~/.config/niri/render-gpu.kdl from the GPUs currently present.
+  # If the eGPU (RX 9070 XT, PCI 0x7550) has a DRM render node, pin niri's
+  # render-drm-device to it (avoids iGPU->eGPU cross-GPU copies: ~250 vs ~140
+  # FPS). Otherwise leave the include empty so niri renders on the iGPU.
+  niriRenderGpu = pkgs.writeShellScriptBin "niri-render-gpu" ''
+    set -uo pipefail
+
+    marker=/run/niri-egpu/unhealthy
+
+    # Set by the systemd-sleep resume hook when the eGPU failed to come back
+    # after s2idle. Cleared only when udev sees amdgpu bind the eGPU again
+    # (replug/power-cycle) or on reboot (/run is tmpfs).
+    egpu_quarantined() {
+      local mb="" cb=""
+      [ -e "$marker" ] || return 1
+      while IFS='=' read -r key val; do
+        if [ "$key" = "boot_id" ]; then
+          mb="$val"
+        fi
+      done < "$marker"
+      cb="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)"
+      if [ -n "$mb" ] && [ -n "$cb" ] && [ "$mb" != "$cb" ]; then
+        return 1
+      fi
+      return 0
+    }
+
+    egpu_render_node_path() {
+      local devfile dir dev
+      egpu_quarantined && return 1
+      for devfile in /sys/bus/pci/devices/*/device; do
+        [ -r "$devfile" ] || continue
+        dir="$(dirname "$devfile")"
+        [ "$(cat "$dir/vendor" 2>/dev/null)" = "0x1002" ] || continue
+        [ "$(cat "$devfile" 2>/dev/null)" = "0x7550" ] || continue
+        dev="$(basename "$dir")"
+        if [ -e "/dev/dri/by-path/pci-''${dev}-render" ]; then
+          printf '%s\n' "/dev/dri/by-path/pci-''${dev}-render"
+          return 0
+        fi
+      done
+      return 1
+    }
+
+    if [ "''${1:-}" = "--login" ]; then
+      # Cold boot: wait briefly for the eGPU to enumerate. Poll for a
+      # Thunderbolt/USB4 device for a few seconds so slow bus enumeration isn't
+      # mistaken for a mobile boot. A quarantined eGPU must not add this delay.
+      waited=0
+      while [ "$waited" -lt 10 ]; do
+        egpu_quarantined && break
+        egpu_render_node_path >/dev/null && break
+        if ! ls /sys/bus/thunderbolt/devices/ 2>/dev/null | grep -qE '^[01]-[1-9]'; then
+          [ "$waited" -ge 3 ] && break
+        fi
+        sleep 1
+        waited=$((waited + 1))
+      done
+    fi
+
+    render_gpu="$HOME/.config/niri/render-gpu.kdl"
+    dir="$(dirname "$render_gpu")"
+    mkdir -p "$dir"
+    # home-manager used to symlink this into the read-only nix store; replace
+    # the symlink with a real file we can rewrite.
+    if [ -L "$render_gpu" ]; then
+      rm -f "$render_gpu"
+    fi
+
+    tmp="$(mktemp "$dir/.render-gpu.kdl.XXXXXX")" || exit 1
+    if egpu="$(egpu_render_node_path)"; then
+      printf 'debug {\n    render-drm-device "%s"\n}\n' "$egpu" > "$tmp"
+    fi
+    mv -f "$tmp" "$render_gpu"
+  '';
+
+  # On eGPU hot-unplug, niri loses its primary render device. niri only reads
+  # render-drm-device at startup and cannot re-select a primary GPU at runtime
+  # (it destroys the primary renderer and leaves primary_render_node pointing
+  # at the removed node), so relaunch the session onto the iGPU via the login
+  # relaunch loop. Also keeps render-gpu.kdl in sync on plug/unplug.
+  niriEgpuHotplugWatch = pkgs.writeShellScriptBin "niri-egpu-hotplug-watch" ''
+    set -uo pipefail
+
+    render_gpu_helper="${niriRenderGpu}/bin/niri-render-gpu"
+    marker=/run/niri-egpu/unhealthy
+
+    egpu_quarantined() {
+      local mb="" cb=""
+      [ -e "$marker" ] || return 1
+      while IFS='=' read -r key val; do
+        if [ "$key" = "boot_id" ]; then
+          mb="$val"
+        fi
+      done < "$marker"
+      cb="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)"
+      if [ -n "$mb" ] && [ -n "$cb" ] && [ "$mb" != "$cb" ]; then
+        return 1
+      fi
+      return 0
+    }
+
+    egpu_present() {
+      local devfile dir
+      for devfile in /sys/class/drm/renderD*/device/device; do
+        [ -r "$devfile" ] || continue
+        dir="$(dirname "$devfile")"
+        [ "$(cat "$dir/vendor" 2>/dev/null)" = "0x1002" ] || continue
+        [ "$(cat "$devfile" 2>/dev/null)" = "0x7550" ] && return 0
+      done
+      return 1
+    }
+
+    egpu_usable() {
+      egpu_quarantined && return 1
+      egpu_present
+    }
+
+    niri_main_pid() {
+      local pid
+      pid="$(timeout 3 systemctl --user show -p MainPID --value niri.service 2>/dev/null || true)"
+      if [ -n "$pid" ] && [ "$pid" != "0" ]; then
+        printf '%s\n' "$pid"
+        return 0
+      fi
+      return 1
+    }
+
+    # Cache the render node path niri logged for its current MainPID (the log
+    # line only appears once per niri start; re-query until journald has it).
+    cached_pid=""
+    cached_path=""
+    update_render_path() {
+      local pid="$1" path
+      if [ "$pid" = "$cached_pid" ] && [ -n "$cached_path" ]; then
+        return
+      fi
+      path="$(timeout 5 journalctl --user -b -u niri _PID="$pid" --no-pager 2>/dev/null \
+        | grep -o 'using as the render node: "/dev/dri/[^"]*"' \
+        | tail -1 | sed 's#.*"\(/dev/dri/[^"]*\)".*#\1#')"
+      cached_pid="$pid"
+      cached_path="$path"
+    }
+
+    # Echo niri's current render node device id, "gone" if its render node is
+    # no longer in sysfs, or nothing when we don't know yet.
+    niri_render_dev() {
+      local node dev
+      [ -n "$cached_path" ] || return 0
+      node="$(basename "$(readlink -f "$cached_path" 2>/dev/null || echo "$cached_path")")"
+      dev="$(cat "/sys/class/drm/$node/device/device" 2>/dev/null || true)"
+      if [ -n "$dev" ]; then
+        printf '%s\n' "$dev"
+      else
+        printf 'gone\n'
+      fi
+    }
+
+    restart_niri() {
+      local pid="$1" sock i
+      : > "$XDG_RUNTIME_DIR/niri-planned-restart" || true
+      for sock in "$XDG_RUNTIME_DIR"/niri.*."$pid".sock; do
+        if [ -S "$sock" ]; then
+          NIRI_SOCKET="$sock" timeout 5 niri msg action quit --skip-confirmation >/dev/null 2>&1 || true
+          break
+        fi
+      done
+      # Verify niri actually exited; escalate to stop/kill if it's wedged.
+      niri_exited() {
+        timeout 3 systemctl --user is-active --quiet niri.service
+        [ $? -eq 3 ]
+      }
+      for i in 1 2 3 4 5 6 7 8 9 10; do
+        niri_exited && return 0
+        sleep 0.3
+      done
+      timeout 3 systemctl --user stop --no-block niri.service >/dev/null 2>&1 || true
+      for i in 1 2 3 4 5 6 7 8 9 10; do
+        niri_exited && return 0
+        sleep 0.3
+      done
+      timeout 3 systemctl --user kill -s KILL niri.service >/dev/null 2>&1 || true
+    }
+
+    # Refresh the pin file at startup in case it was reset or the eGPU was
+    # already unplugged before this watcher started.
+    "$render_gpu_helper" || true
+
+    prev=""
+    last_attempt_pid=""
+    last_attempt_time=0
+
+    while true; do
+      if egpu_usable; then
+        cur="egpu"
+      elif egpu_present; then
+        # Present but quarantined after a failed resume; keep rendering on iGPU.
+        cur="unhealthy"
+      else
+        cur="igpu"
+      fi
+      need_restart=""
+      pid="$(niri_main_pid)" || true
+
+      if [ "$cur" != "$prev" ]; then
+        if [ -n "$prev" ]; then
+          echo "niri-egpu-hotplug: GPU state changed ($prev -> $cur), refreshing render-gpu.kdl"
+          "$render_gpu_helper" || true
+          if [ "$cur" = "egpu" ] && [ "$prev" != "egpu" ]; then
+            # eGPU hot-plugged, or recovered/re-probed after quarantine, while
+            # niri is still rendering on the iGPU; relaunch so the new session
+            # starts with the pinned eGPU.
+            need_restart="egpu-hotplug"
+          fi
+        fi
+        prev="$cur"
+      fi
+
+      if [ -n "$pid" ]; then
+        update_render_path "$pid"
+        dev="$(niri_render_dev)"
+        if [ -n "$need_restart" ]; then
+          # Don't restart if niri is already rendering on the eGPU.
+          [ "$dev" = "0x7550" ] && need_restart=""
+        elif [ -n "$dev" ] && { [ "$dev" = "gone" ] || { [ "$cur" != "egpu" ] && [ "$dev" != "0x150e" ]; }; }; then
+          # Level-triggered health check: niri's logged render node must still
+          # exist (and, when the eGPU is absent or quarantined, must be the
+          # iGPU 0x150e). If not, relaunch the session onto the iGPU.
+          need_restart="render-node-unusable"
+        fi
+
+        if [ -n "$need_restart" ]; then
+          now="$(date +%s)"
+          if [ "$pid" != "$last_attempt_pid" ] || [ $((now - last_attempt_time)) -ge 10 ]; then
+            echo "niri-egpu-hotplug: relaunching session ($need_restart) for pid $pid (dev=$dev)"
+            last_attempt_pid="$pid"
+            last_attempt_time="$now"
+            restart_niri "$pid"
+          fi
+        fi
+      fi
+
+      sleep 2
+    done
+  '';
 in
 {
-  home.packages = [ pkgs.xprop niriFullscreenInhibit pkgs.mission-center pkgs.nwg-drawer ];
+  home.packages = [
+    pkgs.xprop
+    niriFullscreenInhibit
+    niriRenderGpu
+    niriEgpuHotplugWatch
+    pkgs.mission-center
+    pkgs.nwg-drawer
+  ];
+
+  systemd.user.services.niri-egpu-hotplug = {
+    Unit = {
+      Description = "Fall back to the iGPU when the eGPU is unplugged or unhealthy";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${niriEgpuHotplugWatch}/bin/niri-egpu-hotplug-watch";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
 
   # btop is a terminal app (Terminal=true), which the DMS launcher can't spawn
   # on its own. Override its .desktop entry to launch inside Ghostty instead.
@@ -84,14 +353,6 @@ in
     # toggle_center.sh rewrites this at runtime; force reclaims it on rebuild.
     "niri/centering.kdl" = {
       source = ./niri/centering.kdl;
-      force = true;
-    };
-    # Written by the login profile (see shell/zsh/profile.nix) to pin niri's
-    # render GPU to the eGPU when an enclosure is present. Declared so the
-    # include above never points at a missing file; force keeps the empty
-    # default authoritative until the next login regenerates it.
-    "niri/render-gpu.kdl" = {
-      text = "";
       force = true;
     };
     "niri/toggle_center.sh" = {

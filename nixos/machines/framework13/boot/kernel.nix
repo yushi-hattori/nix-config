@@ -20,16 +20,10 @@ in
   # Kernel parameters to fix s2idle suspend freezes on Framework 13 AMD + WD NVMe
   boot.kernelParams = [
     "nvme_core.default_ps_max_latency_us=0" # Fix WD_BLACK SN7100 DRAM-less NVMe APST suspend hang
-    # Disable the amdgpu MES (Micro Engine Scheduler) firmware: on RDNA 3.5/4
-    # (gfx1150 iGPU + gfx1201 eGPU) it intermittently wedges and won't respond,
-    # causing every failure mode we've hit: ring gfx timeout + "MES failed to
-    # respond to msg=RESET" (browser/compute), "MES failed to respond to
-    # msg=SET_HW_RSRC" on s2idle resume, and ring sdma1 timeout + GPU reset loop.
-    # mes=0 falls back to the legacy scheduler, avoiding the buggy firmware. Cost
-    # is ~zero for graphics (Apple ships RDNA4 with MES off by default); only heavy
-    # compute (ROCm) loses queue parallelism. See community.frame.work/t/71364.
-    # Remove once AMD ships fixed MES firmware.
-    "amdgpu.mes=0"
+    # NOTE: amdgpu.mes=0 was removed — the mes module parameter was retired in
+    # Linux 7.1 (commit d8e4e77c4d5f) and MES is mandatory on gfx11+. On 7.3.9
+    # it was simply ignored ("unknown parameter 'mes'"). See
+    # community.frame.work/t/71364 and NixOS/nixpkgs#564601.
     # Bambu Studio's libbambu_networking.so does a misaligned lock (unaligned
     # atomic) that fires split-lock (bus-lock) traps by the thousand. Disable
     # split-lock detection entirely so the kernel neither traps nor logs them —
@@ -48,7 +42,8 @@ in
   # to msg=RESET/REMOVE_QUEUE -> GPU reset" crash: XNACK (retry-on-page-fault)
   # lets the GPU infinitely replay a faulting instruction, and on RDNA4 it
   # "cannot be properly supported", so a recoverable fault stalls the CP and
-  # wedges the whole GPU. mes=0 can't stop it — the reset path still touches MES.
+  # wedges the whole GPU. MES is mandatory on gfx12.1, so the reset path still
+  # touches MES.
   # Fix = disable XNACK retry entirely on GFX12.1. Three stable backports, in
   # dependency order:
   #   1. retire rb settings from gfx v12.1.0      (188edb8a6243)

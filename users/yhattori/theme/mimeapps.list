@@ -1,5 +1,6 @@
 [Added Associations]
-model/3mf=com.orcaslicer.OrcaSlicer.desktop;
+model/3mf=com.orcaslicer.OrcaSlicer.desktop;com.bambulab.BambuStudio.desktop;
+text/x-scala=io.tangencylabs.solidcraft.desktop;
 
 [Default Applications]
 application/pdf=org.pwmt.zathura.desktop
@@ -22,5 +23,7 @@ x-scheme-handler/http=zen-twilight.desktop
 x-scheme-handler/https=zen-twilight.desktop
 x-scheme-handler/unknown=zen-twilight.desktop
 model/3mf=com.orcaslicer.OrcaSlicer.desktop
+text/x-scala=io.tangencylabs.solidcraft.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 
 [Removed Associations]

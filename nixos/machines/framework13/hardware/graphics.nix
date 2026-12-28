@@ -39,6 +39,14 @@
   # Allow LACT to overclock/undervolt/set fan curves/power caps on the 9070 XT
   # (sets amdgpu.ppfeaturemask accordingly).
   hardware.amdgpu.overdrive.enable = true;
+  # OverDrive + default feature set minus PCIe DPM (bit 0x4):
+  # 0xfffd7fff is NixOS's OverDrive default (GFXOFF off, STUTTER off, GFX_DCS
+  # on). Clear PP_PCIE_DPM_MASK (0x4) because PCIe link-speed switching over
+  # Thunderbolt retrains/drops the link on RDNA4 eGPUs (device lost from bus /
+  # DMUB/IB resume failures). Keep GFXOFF off: enabling it (0xfff7ffff, the
+  # OcuLink s2idle fix from NixOS#564601) immediately wedged this TB eGPU at
+  # boot with DisallowGfxOff(41)/fence/SDMA timeouts.
+  hardware.amdgpu.overdrive.ppfeaturemask = "0xfffd7ffb";
 
   # LACT — AMD/Intel/NVIDIA GPU control daemon + GUI. Replaces CoreCtrl. The
   # daemon (lactd) is started here; the `lact` GUI is added to systemPackages by

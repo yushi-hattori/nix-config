@@ -18,44 +18,43 @@
       # cross-GPU copied iGPU -> eGPU for scanout (~140 FPS vs ~250). Pointing
       # render-drm-device at the eGPU avoids that. Mobile boots (no enclosure)
       # leave the include empty so niri renders on the iGPU as normal.
-      render_gpu="$HOME/.config/niri/render-gpu.kdl"
-      # home-manager symlinks this into the read-only nix store; replace the
-      # symlink with a real file we can write to (same as toggle_center.sh).
-      if [ -L "$render_gpu" ]; then
-        rm "$render_gpu"
-      fi
-      : > "$render_gpu"
-      if ls /sys/bus/thunderbolt/devices/ 2>/dev/null | grep -qE '^[01]-[1-9]'; then
-        egpu_dev=""
-        for _ in {1..10}; do
-          egpu_dev="$(grep -l '0x7550' /sys/bus/pci/devices/*/device 2>/dev/null | head -1)"
-          [ -n "$egpu_dev" ] && break
-          sleep 1
-        done
-        if [ -n "$egpu_dev" ]; then
-          pci_addr="$(basename "$(dirname "$egpu_dev")")"
-          printf 'debug {\n    render-drm-device "/dev/dri/by-path/pci-%s-render"\n}\n' "$pci_addr" > "$render_gpu"
-        fi
-      fi
       # Relaunch loop: quitting niri (logout) restarts the session rather than
       # falling through to a bare TTY. DMS locks at startup (lockAtStartup), so
       # a relaunch lands back on the lock screen. Only fall through to a shell
       # after many consecutive rapid exits (a real niri config error); a longer
       # backoff on crash means a transient disruption (logind restart, GPU
       # reset) just relaunches niri instead of dumping us to the TTY.
+      # A planned restart from the eGPU hotplug watcher drops a marker so it
+      # doesn't count as a crash. A failed eGPU resume leaves /run/niri-egpu/
+      # unhealthy, which makes niri-render-gpu leave the include empty so the
+      # relaunch renders on the iGPU instead of the wedged eGPU.
+      first=1
       crashes=0
       while true; do
+        if [ "$first" = 1 ]; then
+          niri-render-gpu --login || true
+          first=0
+        else
+          niri-render-gpu || true
+        fi
+        # Drop any stale marker from an earlier session so it can't mask a
+        # real crash in this one.
+        rm -f "$XDG_RUNTIME_DIR/niri-planned-restart"
         start=$SECONDS
         niri-session
         elapsed=$((SECONDS - start))
-        if [ "$elapsed" -lt 5 ]; then
+        if [ -f "$XDG_RUNTIME_DIR/niri-planned-restart" ]; then
+          rm -f "$XDG_RUNTIME_DIR/niri-planned-restart"
+          crashes=0
+          # niri-shutdown.target stops graphical-session.target asynchronously;
+          # give it a beat so the next launch doesn't race the teardown.
+          sleep 1
+        elif [ "$elapsed" -lt 5 ]; then
           crashes=$((crashes + 1))
           [ "$crashes" -ge 10 ] && break
           sleep 3
         else
           crashes=0
-          # niri-shutdown.target stops graphical-session.target asynchronously;
-          # give it a beat so the next launch doesn't race the teardown.
           sleep 1
         fi
       done
