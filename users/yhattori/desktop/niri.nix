@@ -138,6 +138,22 @@ let
   # (it destroys the primary renderer and leaves primary_render_node pointing
   # at the removed node), so relaunch the session onto the iGPU via the login
   # relaunch loop. Also keeps render-gpu.kdl in sync on plug/unplug.
+  # Opens Discord, Beeper and Nimbra on the vertical monitor's "vertical"
+  # workspace and stacks them into a single full-width column of equal thirds.
+  # Runs at niri startup, and on demand from DMS search / its niri keybind /
+  # the JuhRadial macro.
+  verticalLayout = pkgs.writeShellApplication {
+    name = "vertical-layout";
+    runtimeInputs = with pkgs; [
+      niri
+      jq
+      coreutils
+      systemd
+      util-linux
+    ];
+    text = builtins.readFile ./niri/vertical-layout.sh;
+  };
+
   niriEgpuHotplugWatch = pkgs.writeShellScriptBin "niri-egpu-hotplug-watch" ''
     set -uo pipefail
 
@@ -319,6 +335,7 @@ in
     niriFullscreenInhibit
     niriRenderGpu
     niriEgpuHotplugWatch
+    verticalLayout
     pkgs.mission-center
     pkgs.nwg-drawer
   ];
@@ -351,6 +368,20 @@ in
     Exec=ghostty -e btop
     Terminal=false
     Categories=System;Monitor;
+  '';
+
+  # DMS search entry for the vertical monitor layout helper.
+  home.file.".local/share/applications/vertical-layout.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Vertical Layout
+    Comment=Open Discord, Beeper and Nimbra stacked on the vertical monitor
+    Icon=preferences-desktop-display
+    Exec=vertical-layout
+    Terminal=false
+    StartupNotify=false
+    Categories=Utility;
+    Keywords=vertical;monitor;layout;arrange;reset;discord;beeper;nimbra;social;chat;mail;inbox;
   '';
 
   # nwg-drawer styling — matches the DMS "Oxeo Deep" theme (auto-loaded from

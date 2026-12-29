@@ -133,6 +133,8 @@ in
   # Cached app icons referenced by the radial slices (absolute paths in the
   # config, since JuhRadial stores picked application icons that way).
   home.file = {
+    # Macro shown in JuhRadial's Macros tab; bind it to a mouse button there.
+    ".config/juhradial/macros/vertical-layout.json".source = ./juhradial/macros/vertical-layout.json;
     ".config/juhradial/icons/t3code.png".source = ./juhradial/icons/t3code.png;
     ".config/juhradial/icons/discord.png".source = ./juhradial/icons/discord.png;
     ".config/juhradial/icons/zen.png".source = ./juhradial/icons/zen.png;

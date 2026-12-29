@@ -53,6 +53,8 @@ spawn-at-startup "systemctl" "--user" "import-environment" "DISPLAY" "WAYLAND_DI
 spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
 spawn-at-startup "systemctl" "--user" "start" "graphical-session.target"
 spawn-at-startup "niri-fullscreen-inhibit"
+// Discord, Beeper and Nimbra on the vertical monitor, stacked in one column.
+spawn-at-startup "vertical-layout" "--startup"
 // Resident nwg-drawer instance (the categorized app grid, opened with Mod+Space).
 // -r keeps it in memory so the grid opens instantly; -wm niri launches chosen
 // apps through `niri msg action spawn` so they inherit niri's environment.
@@ -71,6 +73,19 @@ animations { }
 window-rule {
     geometry-corner-radius 12
     clip-to-geometry true
+}
+
+// Dedicated workspace on the vertical monitor (Dell S2721D) for the stacked
+// Discord / Beeper / Nimbra layout. Named so the workspace survives when the
+// monitor is unplugged and the helper can address it from any monitor.
+workspace "vertical" {
+    open-on-output "Dell Inc. DELL S2721D 1PVGP43"
+}
+
+window-rule {
+    match app-id=r#"^(discord-ptb|Beeper|com\.riangle\.nimbra)$"#
+    open-on-workspace "vertical"
+    default-column-width { proportion 1.0; }
 }
 
 window-rule {
@@ -121,6 +136,8 @@ binds {
     // Apps
     Mod+E { spawn "nautilus"; }
     Mod+Space { spawn "nwg-drawer"; }
+    // Triggered by the JuhRadial "Vertical Layout" macro (sends this chord).
+    Ctrl+Alt+Shift+V { spawn "vertical-layout"; }
 
     // Screenshots — grim capture + satty annotation. The pinned DMS (v2.1.2)
     // has no built-in editor, so satty stays as the annotation tool. Ctrl+Print
