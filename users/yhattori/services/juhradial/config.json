@@ -134,12 +134,12 @@
         "type": "exec"
       },
       {
-        "action_id": "zen",
+        "action_id": "macro",
         "color": "sapphire",
-        "command": "juhradial-launch zen-twilight dms ipc call defaultApp browser",
-        "icon": "/home/yhattori/.config/juhradial/icons/zen.png",
-        "label": "Zen",
-        "type": "exec"
+        "command": "messages",
+        "icon": "media-playback-start-symbolic",
+        "label": "Messages",
+        "type": "macro"
       },
       {
         "action_id": "discord",

@@ -1,6 +1,7 @@
 [Added Associations]
 model/3mf=com.orcaslicer.OrcaSlicer.desktop;com.bambulab.BambuStudio.desktop;
 text/x-scala=io.tangencylabs.solidcraft.desktop;
+x-scheme-handler/mailto=com.riangle.nimbra.desktop;
 
 [Default Applications]
 application/pdf=org.pwmt.zathura.desktop
@@ -26,5 +27,6 @@ model/3mf=com.orcaslicer.OrcaSlicer.desktop
 text/x-scala=io.tangencylabs.solidcraft.desktop
 x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 x-scheme-handler/beeper=beepertexts.desktop
+x-scheme-handler/mailto=com.riangle.nimbra.desktop
 
 [Removed Associations]

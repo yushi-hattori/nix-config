@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# vertical-layout — keep Discord, Beeper and Nimbra stacked on the vertical
-# monitor's dedicated "vertical" workspace.
+# messages — keep Discord, Beeper and Nimbra stacked on the vertical
+# monitor's dedicated "messages" workspace.
 #
 # Called at niri startup (spawn-at-startup in config.kdl) and on demand from
-# DMS search, the niri keybind, or the JuhRadial "Vertical Layout" macro.
+# DMS search, the niri keybind, or the JuhRadial "Messages" macro.
 # Missing apps are launched; existing windows are moved back into the layout.
 set -euo pipefail
 
-WORKSPACE="vertical"
+WORKSPACE="messages"
 APP_IDS=(discord-ptb Beeper com.riangle.nimbra)
 APP_COMMANDS=("DiscordPTB" "beeper --no-sandbox" "nimbra")
 
@@ -16,14 +16,14 @@ for arg in "$@"; do
   case "$arg" in
     --startup | --no-focus) no_focus=1 ;;
     *)
-      echo "vertical-layout: unknown argument: $arg" >&2
+      echo "messages: unknown argument: $arg" >&2
       exit 2
       ;;
   esac
 done
 
 # Serialize concurrent invocations (e.g. startup plus a quick manual trigger).
-lock_file="${XDG_RUNTIME_DIR:-/tmp}/vertical-layout.lock"
+lock_file="${XDG_RUNTIME_DIR:-/tmp}/messages.lock"
 exec 9>"$lock_file"
 flock -w 45 9
 

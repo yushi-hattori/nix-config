@@ -38,11 +38,17 @@ in
 {
   inherit juhradiald-patched;
 
-  juhradial-mx-patched = final.runCommand "juhradial-mx-0.4.5-beta.9" { } ''
+  juhradial-mx-patched = final.runCommand "juhradial-mx-0.4.5-beta.9" {
+    nativeBuildInputs = [ final.makeWrapper ];
+  } ''
     cp -a ${base} $out
     chmod u+w $out $out/bin $out/lib/systemd/user $out/share/juhradial
     rm $out/bin/juhradiald
-    ln -s ${juhradiald-patched}/bin/juhradiald $out/bin/juhradiald
+    # The daemon shells out to ydotool (Wayland) / xdotool (X11 fallback) for
+    # macro playback, shortcuts and custom actions. Its systemd unit PATH only
+    # carries coreutils/systemd, so add both tools to the wrapper's PATH.
+    makeWrapper ${juhradiald-patched}/bin/juhradiald $out/bin/juhradiald \
+      --prefix PATH : ${final.lib.makeBinPath [ final.ydotool final.xdotool ]}
     chmod u+w $out/lib/systemd/user/juhradialmx-daemon.service
     substituteInPlace $out/lib/systemd/user/juhradialmx-daemon.service \
       --replace-fail "${base}/bin/juhradiald" "$out/bin/juhradiald"

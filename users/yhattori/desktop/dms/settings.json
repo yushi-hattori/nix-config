@@ -877,7 +877,7 @@
   "showSeconds": true,
   "showWeekNumber": false,
   "soundLogin": false,
-  "soundNewNotification": false,
+  "soundNewNotification": true,
   "spotlightSectionViewModes": {
     "apps": "grid"
   },

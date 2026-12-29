@@ -133,17 +133,12 @@ let
     mv -f "$tmp" "$render_gpu"
   '';
 
-  # On eGPU hot-unplug, niri loses its primary render device. niri only reads
-  # render-drm-device at startup and cannot re-select a primary GPU at runtime
-  # (it destroys the primary renderer and leaves primary_render_node pointing
-  # at the removed node), so relaunch the session onto the iGPU via the login
-  # relaunch loop. Also keeps render-gpu.kdl in sync on plug/unplug.
-  # Opens Discord, Beeper and Nimbra on the vertical monitor's "vertical"
+  # Opens Discord, Beeper and Nimbra on the vertical monitor's "messages"
   # workspace and stacks them into a single full-width column of equal thirds.
   # Runs at niri startup, and on demand from DMS search / its niri keybind /
   # the JuhRadial macro.
-  verticalLayout = pkgs.writeShellApplication {
-    name = "vertical-layout";
+  messages = pkgs.writeShellApplication {
+    name = "messages";
     runtimeInputs = with pkgs; [
       niri
       jq
@@ -151,9 +146,14 @@ let
       systemd
       util-linux
     ];
-    text = builtins.readFile ./niri/vertical-layout.sh;
+    text = builtins.readFile ./niri/messages.sh;
   };
 
+  # On eGPU hot-unplug, niri loses its primary render device. niri only reads
+  # render-drm-device at startup and cannot re-select a primary GPU at runtime
+  # (it destroys the primary renderer and leaves primary_render_node pointing
+  # at the removed node), so relaunch the session onto the iGPU via the login
+  # relaunch loop. Also keeps render-gpu.kdl in sync on plug/unplug.
   niriEgpuHotplugWatch = pkgs.writeShellScriptBin "niri-egpu-hotplug-watch" ''
     set -uo pipefail
 
@@ -335,7 +335,7 @@ in
     niriFullscreenInhibit
     niriRenderGpu
     niriEgpuHotplugWatch
-    verticalLayout
+    messages
     pkgs.mission-center
     pkgs.nwg-drawer
   ];
@@ -370,18 +370,18 @@ in
     Categories=System;Monitor;
   '';
 
-  # DMS search entry for the vertical monitor layout helper.
-  home.file.".local/share/applications/vertical-layout.desktop".text = ''
+  # DMS search entry for the Messages layout helper.
+  home.file.".local/share/applications/messages.desktop".text = ''
     [Desktop Entry]
     Type=Application
-    Name=Vertical Layout
+    Name=Messages
     Comment=Open Discord, Beeper and Nimbra stacked on the vertical monitor
     Icon=preferences-desktop-display
-    Exec=vertical-layout
+    Exec=messages
     Terminal=false
     StartupNotify=false
     Categories=Utility;
-    Keywords=vertical;monitor;layout;arrange;reset;discord;beeper;nimbra;social;chat;mail;inbox;
+    Keywords=messages;vertical;monitor;layout;arrange;reset;discord;beeper;nimbra;social;chat;mail;inbox;
   '';
 
   # nwg-drawer styling — matches the DMS "Oxeo Deep" theme (auto-loaded from
@@ -390,6 +390,8 @@ in
 
   xdg.configFile = {
     "niri/config.kdl".source = ./niri/config.kdl;
+    # Gapless layout override, included after DMS's dms/layout.kdl.
+    "niri/gapless.kdl".source = ./niri/gapless.kdl;
     # Pointer overrides, included after DMS's generated files (see the file).
     "niri/pointer.kdl".source = ./niri/pointer.kdl;
     # toggle_center.sh rewrites this at runtime; force reclaims it on rebuild.

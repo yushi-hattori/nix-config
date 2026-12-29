@@ -134,7 +134,7 @@ in
   # config, since JuhRadial stores picked application icons that way).
   home.file = {
     # Macro shown in JuhRadial's Macros tab; bind it to a mouse button there.
-    ".config/juhradial/macros/vertical-layout.json".source = ./juhradial/macros/vertical-layout.json;
+    ".config/juhradial/macros/messages.json".source = ./juhradial/macros/messages.json;
     ".config/juhradial/icons/t3code.png".source = ./juhradial/icons/t3code.png;
     ".config/juhradial/icons/discord.png".source = ./juhradial/icons/discord.png;
     ".config/juhradial/icons/zen.png".source = ./juhradial/icons/zen.png;

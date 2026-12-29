@@ -54,7 +54,7 @@ spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAY
 spawn-at-startup "systemctl" "--user" "start" "graphical-session.target"
 spawn-at-startup "niri-fullscreen-inhibit"
 // Discord, Beeper and Nimbra on the vertical monitor, stacked in one column.
-spawn-at-startup "vertical-layout" "--startup"
+spawn-at-startup "messages" "--startup"
 // Resident nwg-drawer instance (the categorized app grid, opened with Mod+Space).
 // -r keeps it in memory so the grid opens instantly; -wm niri launches chosen
 // apps through `niri msg action spawn` so they inherit niri's environment.
@@ -75,16 +75,16 @@ window-rule {
     clip-to-geometry true
 }
 
-// Dedicated workspace on the vertical monitor (Dell S2721D) for the stacked
-// Discord / Beeper / Nimbra layout. Named so the workspace survives when the
-// monitor is unplugged and the helper can address it from any monitor.
-workspace "vertical" {
+// Dedicated "messages" workspace on the vertical monitor (Dell S2721D) for
+// the stacked Discord / Beeper / Nimbra layout. Named so the workspace survives
+// when the monitor is unplugged and the helper can address it from any monitor.
+workspace "messages" {
     open-on-output "Dell Inc. DELL S2721D 1PVGP43"
 }
 
 window-rule {
     match app-id=r#"^(discord-ptb|Beeper|com\.riangle\.nimbra)$"#
-    open-on-workspace "vertical"
+    open-on-workspace "messages"
     default-column-width { proportion 1.0; }
 }
 
@@ -136,8 +136,12 @@ binds {
     // Apps
     Mod+E { spawn "nautilus"; }
     Mod+Space { spawn "nwg-drawer"; }
-    // Triggered by the JuhRadial "Vertical Layout" macro (sends this chord).
-    Ctrl+Alt+Shift+V { spawn "vertical-layout"; }
+    // Triggered by the JuhRadial "Messages" macro (sends this chord).
+    Ctrl+Alt+Shift+V { spawn "messages"; }
+
+    // Clipboard: Mod+C / Mod+V send Ctrl+C / Ctrl+V to the focused window.
+    Mod+C { spawn "wtype" "-M" "ctrl" "-k" "c" "-m" "ctrl"; }
+    Mod+V { spawn "wtype" "-M" "ctrl" "-k" "v" "-m" "ctrl"; }
 
     // Screenshots — grim capture + satty annotation. The pinned DMS (v2.1.2)
     // has no built-in editor, so satty stays as the annotation tool. Ctrl+Print
@@ -251,9 +255,8 @@ binds {
     Mod+Shift+E { quit; }
     Ctrl+Alt+Delete { quit; }
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
-    // Floating: Mod+V and Mod+Slash toggle the focused window between tiling
-    // and floating; Mod+Shift+V switches *focus* between the two layouts.
-    Mod+V { toggle-window-floating; }
+    // Floating: Mod+Slash toggles the focused window between tiling and
+    // floating; Mod+Shift+V switches *focus* between the two layouts.
     Mod+Slash { toggle-window-floating; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
     Mod+Shift+P { power-off-monitors; }
@@ -274,6 +277,10 @@ include optional=true "dms/windowrules.kdl"
 include optional=true "dms/wpblur.kdl"
 include optional=true "dms/alttab.kdl"
 include optional=true "dms/binds.kdl"
+
+// Local layout override — included after dms/layout.kdl so it wins over DMS's
+// generated `gaps 4`.
+include "gapless.kdl"
 
 // Local pointer overrides. Must come last: positional merge, and DMS's
 // dms/input.kdl would otherwise reset `mouse { accel-speed 0.0 }`.

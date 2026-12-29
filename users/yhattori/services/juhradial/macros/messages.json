@@ -1,6 +1,6 @@
 {
-  "id": "vertical-layout",
-  "name": "Vertical Layout",
+  "id": "messages",
+  "name": "Messages",
   "description": "Open Discord, Beeper and Nimbra stacked on the vertical monitor",
   "repeat_mode": "once",
   "repeat_count": 1,

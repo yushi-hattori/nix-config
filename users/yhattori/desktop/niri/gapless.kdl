@@ -1,0 +1,5 @@
+// Local layout override — included after DMS's generated dms/layout.kdl, which
+// sets `gaps 4`. Keep tiled windows edge-to-edge (no gaps).
+layout {
+    gaps 0
+}

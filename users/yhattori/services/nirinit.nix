@@ -2,7 +2,7 @@
 # restores them to their workspaces/outputs on the next login.
 #
 # Built from source (not in nixpkgs). The vertical-monitor trio is skipped so
-# `vertical-layout` keeps owning its stacked layout; X11/Steam child windows
+# `messages` keeps owning its stacked layout; X11/Steam child windows
 # are skipped too since nirinit can't map them to a reliable launch command.
 { pkgs, lib, ... }:
 let
