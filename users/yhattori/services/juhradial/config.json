@@ -18,6 +18,9 @@
     "custom": {},
     "forward": "forward",
     "gesture": "none",
+    "gesture_directions": {
+      "enabled": false
+    },
     "horizontal_scroll": "scroll_left_right",
     "middle": "middle_click",
     "shift_wheel": "smartshift",
@@ -62,20 +65,20 @@
     "intensity": 70,
     "level": 25,
     "monitor_switch_enabled": true,
-    "panel_force": null,
+    "panel_force": 33,
     "per_event": {
-      "confirm": "subtle_collision",
-      "dpi_change": "subtle_collision",
-      "gesture_tick": "whisper_collision",
-      "host_arrive": "subtle_collision",
-      "invalid": "damp_collision",
-      "low_battery": "damp_collision",
-      "macro_finish": "subtle_collision",
-      "macro_start": "whisper_collision",
-      "menu_appear": "whisper_collision",
-      "monitor_switch": "whisper_collision",
-      "slice_change": "whisper_collision",
-      "window_switch": "whisper_collision"
+      "confirm": "sharp_state_change",
+      "dpi_change": "sharp_state_change",
+      "gesture_tick": "sharp_collision",
+      "host_arrive": "happy_alert",
+      "invalid": "angry_alert",
+      "low_battery": "angry_alert",
+      "macro_finish": "completed",
+      "macro_start": "damp_collision",
+      "menu_appear": "damp_state_change",
+      "monitor_switch": "subtle_collision",
+      "slice_change": "subtle_collision",
+      "window_switch": "subtle_collision"
     },
     "per_event_enabled": {
       "confirm": true,
@@ -91,7 +94,7 @@
     },
     "reentry_debounce_ms": 50,
     "slice_debounce_ms": 20,
-    "window_switch_enabled": false
+    "window_switch_enabled": true
   },
   "pointer": {
     "acceleration": true,

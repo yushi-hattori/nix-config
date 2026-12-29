@@ -216,8 +216,18 @@ let
     }
 
     restart_niri() {
-      local pid="$1" sock i
+      local pid="$1" reason="''${2:-}" sock i
       : > "$XDG_RUNTIME_DIR/niri-planned-restart" || true
+
+      if [ "$reason" = "render-node-unusable" ]; then
+        # niri's primary render GPU is already gone or unhealthy. Its normal
+        # shutdown path can block in GPU tear-down (hw_done/flip_done timed out)
+        # and linger past SIGKILL, leaving the login loop stuck on a blank
+        # screen. Skip graceful quit and SIGKILL immediately.
+        timeout 3 systemctl --user kill -s KILL niri.service >/dev/null 2>&1 || true
+        return 0
+      fi
+
       for sock in "$XDG_RUNTIME_DIR"/niri.*."$pid".sock; do
         if [ -S "$sock" ]; then
           NIRI_SOCKET="$sock" timeout 5 niri msg action quit --skip-confirmation >/dev/null 2>&1 || true
@@ -294,7 +304,7 @@ let
             echo "niri-egpu-hotplug: relaunching session ($need_restart) for pid $pid (dev=$dev)"
             last_attempt_pid="$pid"
             last_attempt_time="$now"
-            restart_niri "$pid"
+            restart_niri "$pid" "$need_restart"
           fi
         fi
       fi
