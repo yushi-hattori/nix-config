@@ -10,9 +10,9 @@
 #
 # Keep the device runtime-active. It can't autosuspend itself, so its parent hub
 # with an active port stays active too — the hub needs no rule of its own.
-# The rule fires after the driver has probed (udev runs after device_add), so it
-# wins over the kernel's default autosuspend policy, and it re-fires on dock
-# replug / re-enumeration.
+# This rule re-fires on dock replug / re-enumeration. Note TLP's USB autosuspend
+# udev helper normally runs after rules and forces `auto` back on, so this is
+# paired with USB_DENYLIST in shared/services/tlp.nix (the actual safeguard).
 #
 # Preferred over `usbcore.autosuspend=-1` so the rest of the USB tree
 # (fingerprint reader, receivers, webcam) keeps its normal power management.

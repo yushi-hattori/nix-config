@@ -4,7 +4,7 @@ default-visible-columns=['name', 'size', 'type', 'date_modified', 'date_accessed
 use-tree-view=true
 
 [preferences]
-default-folder-viewer='list-view'
+default-folder-viewer='icon-view'
 migrated-gtk-settings=true
 search-filter-time-type='last_modified'
 search-view='list-view'

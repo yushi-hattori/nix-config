@@ -27,6 +27,7 @@
     };
     gtk3 = {
       bookmarks = [
+        "file:///home/${constants.user.name}/apps"
         "file:///home/${constants.user.name}/projects"
         "file:///home/${constants.user.name}/Documents"
         "file:///home/${constants.user.name}/Downloads"

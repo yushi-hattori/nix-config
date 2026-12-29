@@ -38,8 +38,11 @@
 
         USB_EXCLUDE_BTUSB = 1;
         USB_AUTOSUSPEND = 1;
-        USB_AUTOSUSPEND_ON_AC = 0;
-        USB_AUTOSUSPEND_DISABLE_ON_SHUTDOWN = 1;
+        # TLP's udev helper runs after other udev rules and forces `auto` on
+        # non-excluded USB devices (the old USB_AUTOSUSPEND_ON_AC knob no
+        # longer exists), which autosuspends the dock's ASIX AX88179B NIC and
+        # drops its carrier. Deny it so TLP keeps power/control = on.
+        USB_DENYLIST = "0b95:1790";
 
         # ABM (Adaptive Backlight Management) re-initializes the panel backlight
         # when the level changes, so differing AC vs battery levels make the

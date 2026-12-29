@@ -12,5 +12,7 @@
     ./inkcut.nix
     ./zathura.nix
     ./converseen.nix
+    ./google-messages.nix
+    ./nimbra.nix
   ];
 }

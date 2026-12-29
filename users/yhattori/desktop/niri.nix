@@ -347,6 +347,7 @@ in
     Type=Application
     Name=btop++
     Comment=Resource monitor
+    Icon=btop
     Exec=ghostty -e btop
     Terminal=false
     Categories=System;Monitor;
