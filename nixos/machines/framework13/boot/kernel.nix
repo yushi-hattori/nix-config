@@ -2,8 +2,9 @@
 let
   # Kernel comes from the nixpkgs-kernel input (see flake.nix), kept separate so
   # it can be pinned/reverted independently of the main nixpkgs. We're testing
-  # the newest kernel (7.3.x) for the s2idle suspend hang + the old 7.2.x boot
-  # panic; last known-good was 7.1.2. Revert to that rev if this panics.
+  # 7.4 for the eGPU MES/reset hang (queue-reset + GFX12.1 fixes landed in 7.4)
+  # plus the s2idle suspend work; earlier known-good was 7.1.2. Revert the
+  # nixpkgs-kernel input to that rev if this panics.
   kernelPkgs = import inputs.nixpkgs-kernel {
     system = constants.system;
     config.allowUnfree = true;
@@ -36,50 +37,12 @@ in
   # amdgpu ISM dc_lock deadlock fix (CVE-2026-68364) is upstream in the current
   # kernel (>= 7.1.6), so the old backport patch is no longer needed.
 
-  # GFX12.1 (RX 9070 XT, gfx1201) XNACK-replay crash fix — backported from
-  # stable 7.3.10 onto 7.3.9 (nixos-unstable is still frozen at 7.3.9).
-  # Root cause of the recurring "ring gfx/sdma timeout -> MES failed to respond
-  # to msg=RESET/REMOVE_QUEUE -> GPU reset" crash: XNACK (retry-on-page-fault)
-  # lets the GPU infinitely replay a faulting instruction, and on RDNA4 it
-  # "cannot be properly supported", so a recoverable fault stalls the CP and
-  # wedges the whole GPU. MES is mandatory on gfx12.1, so the reset path still
-  # touches MES.
-  # Fix = disable XNACK retry entirely on GFX12.1. Three stable backports, in
-  # dependency order:
-  #   1. retire rb settings from gfx v12.1.0      (188edb8a6243)
-  #   2. disable XNACK replay for all VMIDs (A0)  (acef787228d7) — adds the
-  #      gfx_v12_1_get_sh_mem_config() helper
-  #   3. Disable XNACK retry on GFX12.1           (f16f5f0ca1d5) — the fix
-  # Drop once nixos-unstable ships a >= 7.3.10 kernel.
-  boot.kernelPatches = [
-    {
-      name = "amdgpu-gfx12.1-retire-rb";
-      patch = ./patches/xnack-8ab9e65d8713.patch;
-    }
-    {
-      name = "amdgpu-gfx12.1-xnack-replay-a0";
-      patch = ./patches/xnack-fa76b4104aa7.patch;
-    }
-    {
-      name = "amdgpu-gfx12.1-disable-xnack-retry";
-      patch = ./patches/xnack-83a6cd7017cd.patch;
-    }
-
-    # DMCUB/DMUB resume-after-D3cold fix — the eGPU's display firmware never
-    # comes back after s2idle. A dGPU in s2idle is treated as S3 (in_s3=true),
-    # so the DMCUB firmware + mailbox state are lost during D3cold suspend. But
-    # dm_dmub_hw_resume() relies only on dmub_srv_is_hw_init(), whose DCN 4.0.1
-    # probe reads still-power-gated registers (there is no is_hw_powered_up for
-    # DCN 4.0.1), spuriously reports the firmware as alive, and skips the full
-    # dm_dmub_hw_init() reload. The dead DMCUB then times out on every later
-    # command -> "DMCUB error" / "submit_channel_request timeout" / sdma1 reset.
-    # Fix: force a full dm_dmub_hw_init() when in_s3 is set. No upstream fix
-    # exists yet (verified against mainline). Drop if one lands.
-    {
-      name = "amdgpu-dmub-d3cold-resume-fix";
-      patch = ./patches/amdgpu-dmub-d3cold-resume-fix.patch;
-    }
-  ];
+  # The three GFX12.1 XNACK-replay backports and the custom DMUB D3cold resume
+  # patch are dropped: XNACK disable landed upstream in 7.3.10 (so 7.4 has it),
+  # and 7.4 reworked dm_dmub_hw_resume() to do a full dm_dmub_hw_init() when the
+  # DMUB isn't alive. 7.4 also carries the MES queue-reset fixes we're testing
+  # against the "ring gfx/sdma timeout -> MES failed to respond -> GPU reset"
+  # eGPU hang.
 
 
   # MT7925 (RZ717) power-management workaround — DORMANT while the Intel AX210
