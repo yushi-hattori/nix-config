@@ -88,6 +88,29 @@ window-rule {
     default-column-width { proportion 1.0; }
 }
 
+// Main-monitor workspaces: "default" (T3 Code | Zen) above "gaming"
+// (Steam | Spotify), each a side-by-side 50/50 row.
+workspace "default" {
+    open-on-output "Dell Inc. DELL S2721DGF FVM4093"
+}
+
+workspace "gaming" {
+    open-on-output "Dell Inc. DELL S2721DGF FVM4093"
+}
+
+window-rule {
+    match app-id=r#"^(com\.t3tools\.T3Code|zen-twilight)$"#
+    open-on-workspace "default"
+    default-column-width { proportion 0.5; }
+}
+
+window-rule {
+    match app-id="^Spotify$"
+    match app-id="^steam$" title="^Steam$"
+    open-on-workspace "gaming"
+    default-column-width { proportion 0.5; }
+}
+
 window-rule {
     match app-id=r#"^org\.wezfurlong\.wezterm$"#
     default-column-width {}
@@ -136,8 +159,10 @@ binds {
     // Apps
     Mod+E { spawn "nautilus"; }
     Mod+Space { spawn "nwg-drawer"; }
-    // Triggered by the JuhRadial "Messages" macro (sends this chord).
+    // Triggered by the JuhRadial "Messages" / "Default" / "Gaming" macros.
     Ctrl+Alt+Shift+V { spawn "messages"; }
+    Ctrl+Alt+Shift+D { spawn "default"; }
+    Ctrl+Alt+Shift+G { spawn "gaming"; }
 
     // Clipboard: Mod+C / Mod+V send Ctrl+C / Ctrl+V to the focused window.
     Mod+C { spawn "wtype" "-M" "ctrl" "-k" "c" "-m" "ctrl"; }
@@ -281,6 +306,10 @@ include optional=true "dms/binds.kdl"
 // Local layout override — included after dms/layout.kdl so it wins over DMS's
 // generated `gaps 4`.
 include "gapless.kdl"
+
+// Local Alt-Tab switcher override — smaller previews, included after
+// dms/alttab.kdl / dms/colors.kdl.
+include "recent-windows.kdl"
 
 // Local pointer overrides. Must come last: positional merge, and DMS's
 // dms/input.kdl would otherwise reset `mouse { accel-speed 0.0 }`.

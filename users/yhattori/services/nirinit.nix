@@ -18,8 +18,16 @@ let
     version = "0.3.1";
     inherit src;
     cargoLock.lockFile = "${src}/Cargo.lock";
+    # Upstream waits only 20 * 250ms = 5s per window, which is too short for
+    # cold starts (Spotify, OrcaSlicer/Flatpak). Give each launch 30s.
+    postPatch = ''
+      substituteInPlace src/main.rs \
+        --replace-fail 'for _ in 0..20 {' 'for _ in 0..120 {'
+    '';
     meta.mainProgram = "nirinit";
   };
+
+  waitForKeyring = import ../scripts/wait-for-keyring.nix { inherit pkgs; };
 
   configFile = (pkgs.formats.toml { }).generate "nirinit-config.toml" {
     skip.apps = [
@@ -51,6 +59,9 @@ in
 
     Service = {
       Type = "simple";
+      # Restoring Chromium/Electron apps before DMS unlocks the login keyring
+      # makes them prompt for the keyring password separately.
+      ExecStartPre = "${waitForKeyring}/bin/wait-for-keyring 300";
       ExecStart = "${lib.getExe nirinit} --config ${configFile} --save-interval 60";
       Restart = "on-failure";
       RestartSec = 5;

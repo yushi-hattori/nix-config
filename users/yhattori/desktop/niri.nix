@@ -133,6 +133,8 @@ let
     mv -f "$tmp" "$render_gpu"
   '';
 
+  waitForKeyring = import ../scripts/wait-for-keyring.nix { inherit pkgs; };
+
   # Opens Discord, Beeper and Nimbra on the vertical monitor's "messages"
   # workspace and stacks them into a single full-width column of equal thirds.
   # Runs at niri startup, and on demand from DMS search / its niri keybind /
@@ -145,8 +147,37 @@ let
       coreutils
       systemd
       util-linux
+      waitForKeyring
     ];
     text = builtins.readFile ./niri/messages.sh;
+  };
+
+  # Side-by-side 50/50 layouts for the two main-monitor workspaces:
+  # `default` (T3 Code | Zen) and `gaming` (Steam | Spotify).
+  rowLayout = pkgs.writeShellApplication {
+    name = "row-layout";
+    runtimeInputs = with pkgs; [
+      niri
+      jq
+      coreutils
+      systemd
+      util-linux
+    ];
+    text = builtins.readFile ./niri/row-layout.sh;
+  };
+
+  defaultLayout = pkgs.writeShellApplication {
+    name = "default";
+    text = ''
+      exec ${rowLayout}/bin/row-layout default "$@"
+    '';
+  };
+
+  gamingLayout = pkgs.writeShellApplication {
+    name = "gaming";
+    text = ''
+      exec ${rowLayout}/bin/row-layout gaming "$@"
+    '';
   };
 
   # On eGPU hot-unplug, niri loses its primary render device. niri only reads
@@ -336,6 +367,8 @@ in
     niriRenderGpu
     niriEgpuHotplugWatch
     messages
+    defaultLayout
+    gamingLayout
     pkgs.mission-center
     pkgs.nwg-drawer
   ];
@@ -376,7 +409,7 @@ in
     Type=Application
     Name=Messages
     Comment=Open Discord, Beeper and Nimbra stacked on the vertical monitor
-    Icon=preferences-desktop-display
+    Icon=internet-chat
     Exec=messages
     Terminal=false
     StartupNotify=false
@@ -384,14 +417,64 @@ in
     Keywords=messages;vertical;monitor;layout;arrange;reset;discord;beeper;nimbra;social;chat;mail;inbox;
   '';
 
+  # DMS search entries for the main-monitor row layouts.
+  home.file.".local/share/applications/default.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Default
+    Comment=Open T3 Code and Zen Browser side by side on the main monitor
+    Icon=view-dual
+    Exec=default
+    Terminal=false
+    StartupNotify=false
+    Categories=Utility;
+    Keywords=default;main;monitor;layout;arrange;t3;code;zen;browser;
+  '';
+
+  home.file.".local/share/applications/gaming.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Gaming
+    Comment=Open Steam and Spotify side by side on the main monitor
+    Icon=applications-games
+    Exec=gaming
+    Terminal=false
+    StartupNotify=false
+    Categories=Utility;
+    Keywords=gaming;main;monitor;layout;arrange;steam;spotify;music;
+  '';
+
   # nwg-drawer styling — matches the DMS "Oxeo Deep" theme (auto-loaded from
   # ~/.config/nwg-drawer/drawer.css).
   home.file.".config/nwg-drawer/drawer.css".source = ./nwg-drawer/drawer.css;
 
   xdg.configFile = {
+    # Beeper and Nimbra write XDG autostart entries that launch them as soon as
+    # graphical-session.target starts — before DMS unlocks the keyring. Hide
+    # them; `messages --startup` launches them after wait-for-keyring instead.
+    "autostart/beeper.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Beeper
+      Hidden=true
+    '';
+    "autostart/nimbra.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Nimbra
+      Hidden=true
+    '';
+    "autostart/com.riangle.nimbra.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Nimbra
+      Hidden=true
+    '';
     "niri/config.kdl".source = ./niri/config.kdl;
     # Gapless layout override, included after DMS's dms/layout.kdl.
     "niri/gapless.kdl".source = ./niri/gapless.kdl;
+    # Smaller Alt-Tab preview override, included after DMS's alttab/colors.
+    "niri/recent-windows.kdl".source = ./niri/recent-windows.kdl;
     # Pointer overrides, included after DMS's generated files (see the file).
     "niri/pointer.kdl".source = ./niri/pointer.kdl;
     # toggle_center.sh rewrites this at runtime; force reclaims it on rebuild.

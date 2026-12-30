@@ -2,16 +2,16 @@
 let
   # Kernel comes from the nixpkgs-kernel input (see flake.nix), kept separate so
   # it can be pinned/reverted independently of the main nixpkgs. We're testing
-  # 7.4 for the eGPU MES/reset hang (queue-reset + GFX12.1 fixes landed in 7.4)
-  # plus the s2idle suspend work; earlier known-good was 7.1.2. Revert the
-  # nixpkgs-kernel input to that rev if this panics.
+  # 7.3.11 (the newest 7.3.x patch set: XNACK + MES RS64 bitmap + dGPU suspend
+  # guard) for the eGPU MES/reset hang + s2idle; last known-good was 7.1.2.
+  # Revert to that rev if this panics.
   kernelPkgs = import inputs.nixpkgs-kernel {
     system = constants.system;
     config.allowUnfree = true;
   };
 in
 {
-  boot.kernelPackages = kernelPkgs.linuxPackages_latest;
+  boot.kernelPackages = kernelPkgs.linuxPackages_7_3;
 
   # Virtual camera (for OBS) — disabled: v4l2loopback 0.15.4 in current nixpkgs
   # installs a conflicting modules.builtin.alias.bin. Re-enable once fixed.
@@ -37,12 +37,25 @@ in
   # amdgpu ISM dc_lock deadlock fix (CVE-2026-68364) is upstream in the current
   # kernel (>= 7.1.6), so the old backport patch is no longer needed.
 
-  # The three GFX12.1 XNACK-replay backports and the custom DMUB D3cold resume
-  # patch are dropped: XNACK disable landed upstream in 7.3.10 (so 7.4 has it),
-  # and 7.4 reworked dm_dmub_hw_resume() to do a full dm_dmub_hw_init() when the
-  # DMUB isn't alive. 7.4 also carries the MES queue-reset fixes we're testing
-  # against the "ring gfx/sdma timeout -> MES failed to respond -> GPU reset"
-  # eGPU hang.
+  # The GFX12.1 XNACK-replay fix is upstream in 7.3.10 (so 7.3.11 has it), and
+  # 7.3.10 also carries the MES RS64 context-slot-bitmap-across-reinit fix. We
+  # only keep the custom DMUB patch below, which is unchanged from 7.3.9.
+  boot.kernelPatches = [
+    # DMCUB/DMUB resume-after-D3cold fix — the eGPU's display firmware never
+    # comes back after s2idle. A dGPU in s2idle is treated as S3 (in_s3=true),
+    # so the DMCUB firmware + mailbox state are lost during D3cold suspend. But
+    # dm_dmub_hw_resume() relies only on dmub_srv_is_hw_init(), whose DCN 4.0.1
+    # probe reads still-power-gated registers (there is no is_hw_powered_up for
+    # DCN 4.0.1), spuriously reports the firmware as alive, and skips the full
+    # dm_dmub_hw_init() reload. The dead DMCUB then times out on every later
+    # command -> "DMCUB error" / "submit_channel_request timeout" / sdma1 reset.
+    # Fix: force a full dm_dmub_hw_init() when in_s3 is set. No upstream fix
+    # exists yet (verified against mainline). Drop if one lands.
+    {
+      name = "amdgpu-dmub-d3cold-resume-fix";
+      patch = ./patches/amdgpu-dmub-d3cold-resume-fix.patch;
+    }
+  ];
 
 
   # MT7925 (RZ717) power-management workaround — DORMANT while the Intel AX210

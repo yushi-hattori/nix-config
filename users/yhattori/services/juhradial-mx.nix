@@ -135,6 +135,8 @@ in
   home.file = {
     # Macro shown in JuhRadial's Macros tab; bind it to a mouse button there.
     ".config/juhradial/macros/messages.json".source = ./juhradial/macros/messages.json;
+    ".config/juhradial/macros/default.json".source = ./juhradial/macros/default.json;
+    ".config/juhradial/macros/gaming.json".source = ./juhradial/macros/gaming.json;
     ".config/juhradial/icons/t3code.png".source = ./juhradial/icons/t3code.png;
     ".config/juhradial/icons/discord.png".source = ./juhradial/icons/discord.png;
     ".config/juhradial/icons/zen.png".source = ./juhradial/icons/zen.png;

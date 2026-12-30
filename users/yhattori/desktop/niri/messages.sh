@@ -12,9 +12,14 @@ APP_IDS=(discord-ptb Beeper com.riangle.nimbra)
 APP_COMMANDS=("DiscordPTB" "beeper --no-sandbox" "nimbra")
 
 no_focus=0
+startup=0
 for arg in "$@"; do
   case "$arg" in
-    --startup | --no-focus) no_focus=1 ;;
+    --startup)
+      no_focus=1
+      startup=1
+      ;;
+    --no-focus) no_focus=1 ;;
     *)
       echo "messages: unknown argument: $arg" >&2
       exit 2
@@ -26,6 +31,14 @@ done
 lock_file="${XDG_RUNTIME_DIR:-/tmp}/messages.lock"
 exec 9>"$lock_file"
 flock -w 45 9
+
+# DMS locks the session at startup and only unlocks the keyring when its
+# password goes through PAM. Launching Electron apps before that makes them
+# ask for the keyring password separately, so at startup wait for the login
+# keyring (the default collection) to be unlocked first.
+if [ "$startup" -eq 1 ]; then
+  wait-for-keyring 300
+fi
 
 find_window_id() {
   local app="$1" json="$2"

@@ -29,6 +29,9 @@
   security.pam.services.login.fprintAuth = false;
 
   # Security, keyring, and file services (DMS needs polkit for its auth agent).
+  # pam_gnome_keyring only unlocks the keyring named "login"; apps use whichever
+  # collection the Secret Service "default" alias points at, so that alias must
+  # also be the login keyring (otherwise DMS logs in but apps still prompt).
   services.gnome.gnome-keyring.enable = true;
   services.gvfs.enable = true;
   security.polkit.enable = true;

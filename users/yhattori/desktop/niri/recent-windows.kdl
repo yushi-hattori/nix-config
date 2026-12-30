@@ -1,0 +1,7 @@
+// Local recent-windows (Alt-Tab) override — smaller window previews.
+recent-windows {
+    previews {
+        max-height 300
+        max-scale 0.35
+    }
+}

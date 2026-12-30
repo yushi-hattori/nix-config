@@ -18,6 +18,14 @@ final: prev: {
                        'paint.set_color(Color::from_rgba8(33, 33, 33, 255));' \
         --replace-fail 'ColorU8::from_rgba(0, 0, 0, (coverage * 255.0) as u8)' \
                        'ColorU8::from_rgba(220, 220, 220, (coverage * 255.0) as u8)'
+
+      # Ignore X11 minimum size hints. Niri clamps tiled columns to these
+      # hints, and Spotify (1600px) + Steam (1263px) exceed the 2560px main
+      # monitor, so they could never sit side by side. Let niri size X11
+      # windows freely instead.
+      substituteInPlace src/xstate/mod.rs \
+        --replace-fail 'if flags.contains(WmSizeHintsFlags::ProgramMinSize) {' \
+                       'if false && flags.contains(WmSizeHintsFlags::ProgramMinSize) {'
     '';
   });
 }

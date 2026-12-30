@@ -102,6 +102,7 @@
   },
   "radial": {
     "accent": "#4C9AFF",
+    "auto_fit": false,
     "click_outside_closes": true,
     "icon_style": "mono2",
     "minimal_mode": false,
