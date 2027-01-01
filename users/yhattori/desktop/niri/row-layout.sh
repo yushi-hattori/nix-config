@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# row-layout — side-by-side 50/50 layouts for the two main-monitor workspaces:
+# row-layout — 75%-width side-by-side layouts for the two main-monitor workspaces:
 #   default: T3 Code | Zen Browser
 #   gaming:  Steam   | Spotify
 # Invoked through the `default` and `gaming` commands.
@@ -136,8 +136,8 @@ for i in "${!ids[@]}"; do
   niri msg action move-column-to-index "$((i + 1))" >/dev/null 2>&1 || true
 done
 
-# Full-height row, equal-width columns.
-width="$((100 / count))%"
+# Full-height row, each column 75% wide.
+width="75%"
 for id in "${ids[@]}"; do
   niri msg action focus-window --id "$id" >/dev/null 2>&1 || true
   niri msg action set-column-display normal >/dev/null 2>&1 || true

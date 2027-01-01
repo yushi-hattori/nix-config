@@ -152,7 +152,7 @@ let
     text = builtins.readFile ./niri/messages.sh;
   };
 
-  # Side-by-side 50/50 layouts for the two main-monitor workspaces:
+  # 75%-width side-by-side layouts for the two main-monitor workspaces:
   # `default` (T3 Code | Zen) and `gaming` (Steam | Spotify).
   rowLayout = pkgs.writeShellApplication {
     name = "row-layout";

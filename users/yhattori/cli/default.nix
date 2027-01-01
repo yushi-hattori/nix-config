@@ -15,5 +15,6 @@
     ./nmtui-go.nix
     ./nh.nix
     ./btop.nix
+    ./google-cloud-sdk.nix
   ];
 }

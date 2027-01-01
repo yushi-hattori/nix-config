@@ -89,7 +89,7 @@ window-rule {
 }
 
 // Main-monitor workspaces: "default" (T3 Code | Zen) above "gaming"
-// (Steam | Spotify), each a side-by-side 50/50 row.
+// (Steam | Spotify), each window 75% wide in a side-by-side row.
 workspace "default" {
     open-on-output "Dell Inc. DELL S2721DGF FVM4093"
 }
@@ -101,14 +101,14 @@ workspace "gaming" {
 window-rule {
     match app-id=r#"^(com\.t3tools\.T3Code|zen-twilight)$"#
     open-on-workspace "default"
-    default-column-width { proportion 0.5; }
+    default-column-width { proportion 0.75; }
 }
 
 window-rule {
     match app-id="^Spotify$"
     match app-id="^steam$" title="^Steam$"
     open-on-workspace "gaming"
-    default-column-width { proportion 0.5; }
+    default-column-width { proportion 0.75; }
 }
 
 window-rule {
