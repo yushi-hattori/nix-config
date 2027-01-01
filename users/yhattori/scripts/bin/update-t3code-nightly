@@ -16,13 +16,17 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 
 CONFIG_DIR = os.environ.get("NIX_CONFIG_DIR", os.path.expanduser("~/nix-config"))
 UNWRAPPED = os.path.join(CONFIG_DIR, "overlays", "t3code-nightly", "unwrapped.nix")
 RESMON = os.path.join(CONFIG_DIR, "overlays", "t3code-nightly", "resource-monitor.nix")
-HOME_TARGET = "yhattori@framework13"  # homeConfigurations."yhattori@framework13"
+RUN_USER = os.environ.get("SUDO_USER") or os.environ.get("USER") or "yhattori"
+if RUN_USER == "root":
+    RUN_USER = "yhattori"
+HOME_TARGET = f"{RUN_USER}@{socket.gethostname()}"  # homeConfigurations."<user>@<host>"
 
 FAKE = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 

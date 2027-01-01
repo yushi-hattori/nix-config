@@ -19,7 +19,15 @@
 # UI toggles) and keybindings.json (custom keybindings). The only exception is
 # desktop-settings.json — window geometry, which is machine/instance state like
 # OpenChamber's window state, so it stays live-only.
-{ constants, pkgs, lib, ... }:
+{
+  constants,
+  pkgs,
+  lib,
+  ...
+}:
+let
+  settings = import ../lib/settings.nix { inherit constants lib; };
+in
 {
   home.packages = [
     (pkgs.t3code.override {
@@ -28,9 +36,11 @@
   ];
 
   home.activation.t3-settings = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
-    t3_dir="${constants.nixConfigDir}/users/${constants.user.name}/ai/t3"
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m600 "$t3_dir/settings.json" "$HOME/.t3/userdata/settings.json"
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$t3_dir/client-settings.json" "$HOME/.t3/userdata/client-settings.json"
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$t3_dir/keybindings.json" "$HOME/.t3/userdata/keybindings.json"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m600 \
+      "${settings.path "t3" "ai/t3/settings.json"}" "$HOME/.t3/userdata/settings.json"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
+      "${settings.path "t3" "ai/t3/client-settings.json"}" "$HOME/.t3/userdata/client-settings.json"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
+      "${settings.path "t3" "ai/t3/keybindings.json"}" "$HOME/.t3/userdata/keybindings.json"
   '';
 }

@@ -1,0 +1,29 @@
+{
+  "defaultModelSelection": {
+    "instanceId": "opencode",
+    "model": "deepseek/deepseek-flash",
+    "options": [
+      {
+        "id": "variant",
+        "value": "high"
+      }
+    ]
+  },
+  "favorites": [
+    {
+      "model": "deepseek/deepseek-v4-pro",
+      "provider": "opencode"
+    }
+  ],
+  "idleCompaction": "onReturn",
+  "keepAwakeWhileAgentsWork": false,
+  "projectSettingsFolded": true,
+  "providerInstances": {
+    "opencode": {
+      "displayName": "OpenCode",
+      "driver": "opencode",
+      "enabled": true,
+      "usageAccess": "allowed"
+    }
+  }
+}

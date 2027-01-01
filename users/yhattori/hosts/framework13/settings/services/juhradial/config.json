@@ -1,0 +1,200 @@
+{
+  "app": {
+    "check_updates": true,
+    "onboarding": {
+      "ring": true
+    },
+    "onboarding_done": true,
+    "profile_prompted": [
+      "spotify"
+    ],
+    "show_tray_icon": true,
+    "start_at_login": false,
+    "suggest_profiles": true
+  },
+  "blur_enabled": true,
+  "buttons": {
+    "back": "back",
+    "custom": {},
+    "forward": "forward",
+    "gesture": "none",
+    "gesture_directions": {
+      "enabled": false
+    },
+    "horizontal_scroll": "scroll_left_right",
+    "middle": "middle_click",
+    "shift_wheel": "smartshift",
+    "thumb": "radial_menu"
+  },
+  "desktop_environment": "auto",
+  "device_mode": "auto",
+  "flow": {
+    "direction": "right",
+    "edge_sensitivity": 50,
+    "edge_trigger": true,
+    "enabled": false,
+    "monitor": "",
+    "share_clipboard": true
+  },
+  "gaming": {
+    "active_dpi_profile": 1,
+    "dpi_profiles": [
+      {
+        "color": "blue",
+        "dpi": 400,
+        "name": "Precision"
+      },
+      {
+        "color": "green",
+        "dpi": 1000,
+        "name": "Normal"
+      },
+      {
+        "color": "red",
+        "dpi": 3200,
+        "name": "Fast"
+      }
+    ],
+    "enabled": false,
+    "suppress_overlay": true
+  },
+  "haptics": {
+    "debounce_ms": 20,
+    "default_pattern": "subtle_collision",
+    "enabled": true,
+    "intensity": 70,
+    "level": 25,
+    "monitor_switch_enabled": true,
+    "panel_force": 33,
+    "per_event": {
+      "confirm": "sharp_state_change",
+      "dpi_change": "sharp_state_change",
+      "gesture_tick": "sharp_collision",
+      "host_arrive": "happy_alert",
+      "invalid": "angry_alert",
+      "low_battery": "angry_alert",
+      "macro_finish": "completed",
+      "macro_start": "damp_collision",
+      "menu_appear": "damp_state_change",
+      "monitor_switch": "subtle_collision",
+      "slice_change": "subtle_collision",
+      "window_switch": "subtle_collision"
+    },
+    "per_event_enabled": {
+      "confirm": true,
+      "dpi_change": true,
+      "gesture_tick": true,
+      "host_arrive": true,
+      "invalid": true,
+      "low_battery": true,
+      "macro_finish": true,
+      "macro_start": true,
+      "menu_appear": true,
+      "slice_change": true
+    },
+    "reentry_debounce_ms": 50,
+    "slice_debounce_ms": 20,
+    "window_switch_enabled": true
+  },
+  "pointer": {
+    "acceleration": true,
+    "speed": 5
+  },
+  "radial": {
+    "accent": "#4C9AFF",
+    "auto_fit": false,
+    "click_outside_closes": true,
+    "icon_style": "mono2",
+    "minimal_mode": false,
+    "monochrome_icons": true,
+    "opacity": 100,
+    "wheel": "none"
+  },
+  "radial_menu": {
+    "easy_switch_host_os": [
+      "unknown",
+      "unknown",
+      "unknown"
+    ],
+    "easy_switch_shortcuts": false,
+    "slices": [
+      {
+        "action_id": "dms_settings",
+        "color": "teal",
+        "command": "dms ipc call settings open",
+        "icon": "emblem-system-symbolic",
+        "label": "DMS Settings",
+        "type": "exec"
+      },
+      {
+        "action_id": "sleep",
+        "color": "red",
+        "command": "systemctl suspend",
+        "icon": "/home/yhattori/.config/juhradial/icons/sleep.svg",
+        "label": "Sleep",
+        "type": "exec"
+      },
+      {
+        "action_id": "macro",
+        "color": "sapphire",
+        "command": "messages",
+        "icon": "media-playback-start-symbolic",
+        "label": "Messages",
+        "type": "macro"
+      },
+      {
+        "action_id": "discord",
+        "color": "mauve",
+        "command": "juhradial-launch discord-ptb DiscordPTB",
+        "icon": "/home/yhattori/.config/juhradial/icons/discord.png",
+        "label": "Discord",
+        "type": "exec"
+      },
+      {
+        "action_id": "spotify",
+        "color": "green",
+        "command": "juhradial-launch Spotify spotify",
+        "icon": "/home/yhattori/.config/juhradial/icons/spotify.png",
+        "label": "Spotify",
+        "type": "exec"
+      },
+      {
+        "action_id": "t3",
+        "color": "green",
+        "command": "juhradial-launch com.t3tools.T3Code t3code-desktop",
+        "icon": "/home/yhattori/.config/juhradial/icons/t3code.png",
+        "label": "T3",
+        "type": "exec"
+      },
+      {
+        "action_id": "notes",
+        "color": "yellow",
+        "command": "dms ipc call notepad open",
+        "icon": "/home/yhattori/.config/juhradial/icons/notes.svg",
+        "label": "Notes",
+        "type": "exec"
+      },
+      {
+        "action_id": "screenshot",
+        "color": "blue",
+        "command": "juhradial-launch com.gabm.satty sh -c 'grim -g \"$(slurp)\" -t ppm - | satty --filename - --copy-command wl-copy --output-filename \"$HOME/Pictures/Screenshots/satty-%Y%m%d-%H%M%S.png\" --actions-on-enter save-to-clipboard'",
+        "icon": "camera-photo-symbolic",
+        "label": "Screenshot",
+        "type": "exec"
+      }
+    ]
+  },
+  "scroll": {
+    "force": 75,
+    "smartshift_threshold": 19,
+    "smooth": false,
+    "speed": 3
+  },
+  "theme": "phosphor",
+  "thumbwheel": {
+    "invert": false,
+    "mode": "off",
+    "speed": 1,
+    "threshold": 10
+  }
+}

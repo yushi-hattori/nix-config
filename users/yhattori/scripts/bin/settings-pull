@@ -6,6 +6,12 @@
 # activation step writes back the latest live values instead of overwriting
 # changes made in the apps with stale repo copies.
 #
+# Settings are saved PER MACHINE by default under
+#   users/yhattori/hosts/<hostname>/settings/<rel>
+# To share a component across machines instead, list it (one per line, or
+# "all") in users/yhattori/hosts/<hostname>/settings.shared; pulls then write
+# to the shared path users/yhattori/<rel> (and all hosts opting in read it).
+#
 # Usage: settings-pull [component...]
 # Components: dms openchamber t3 juhradial openlogi nautilus mimeapps
 # No arguments (or "all") runs every component.
@@ -13,6 +19,17 @@ set -euo pipefail
 
 REPO="${NIX_CONFIG_DIR:-/home/yhattori/nix-config}"
 USER_DIR="$REPO/users/yhattori"
+# Resolve the hostname without relying on PATH: activation runs with a minimal
+# environment where `hostname` may not be available yet.
+if [ -n "${NIX_HOSTNAME:-}" ]; then
+  HOST="$NIX_HOSTNAME"
+elif read -r HOST < /proc/sys/kernel/hostname 2>/dev/null; then
+  :
+else
+  HOST="$(hostname -s)"
+fi
+HOST_DIR="$USER_DIR/hosts/$HOST"
+SHARED_CONF="$HOST_DIR/settings.shared"
 
 # If invoked through sudo (e.g. `sudo nixos-rebuild` from the wrapper), drop
 # back to the invoking user so pulled files stay owned by the user. If root
@@ -31,6 +48,8 @@ if [ "$(id -u)" -eq 0 ]; then
       "HOME=$target_home"
       "USER=$target"
       "LOGNAME=$target"
+      "NIX_CONFIG_DIR=$REPO"
+      "NIX_HOSTNAME=$HOST"
       "PATH=$target_home/.nix-profile/bin:/run/current-system/sw/bin:/run/wrappers/bin:/usr/local/bin:/usr/bin:/bin"
       "XDG_CONFIG_HOME=$target_home/.config"
       "XDG_DATA_HOME=$target_home/.local/share"
@@ -46,9 +65,11 @@ if [ "$(id -u)" -eq 0 ]; then
         "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$target_uid/bus"
       )
     fi
+    reexec="$REPO/users/yhattori/scripts/bin/settings-pull"
+    [ -x "$reexec" ] || reexec="$target_home/.local/bin/settings-pull"
     exec "$(command -v runuser || echo /run/current-system/sw/bin/runuser)" \
       -u "$target" -- env "${env_args[@]}" \
-      "$target_home/.local/bin/settings-pull" "$@"
+      "$reexec" "$@"
   fi
 fi
 
@@ -56,16 +77,58 @@ HOME_DIR="${HOME:?HOME is not set}"
 PATH="$HOME_DIR/.nix-profile/bin:/run/current-system/sw/bin:/run/wrappers/bin:${PATH:-}"
 export PATH
 
-# pull-json <dst> <src...> — copy the first existing source into <dst> in the
-# repo, atomically, with keys sorted + pretty-printed (stable diffs). No-op if
-# none of the sources exist.
+is_shared() {
+  local component="$1"
+  [ -f "$SHARED_CONF" ] || return 1
+  awk -v c="$component" '
+    {
+      sub(/#.*/, "")
+      n = split($0, a, /[[:space:]]+/)
+      for (i = 1; i <= n; i++) {
+        if (a[i] == "all" || a[i] == c) found = 1
+      }
+    }
+    END { exit(found ? 0 : 1) }
+  ' "$SHARED_CONF"
+}
+
+# dest_for <component> <repo-relative path>
+dest_for() {
+  local component="$1" rel="$2"
+  if is_shared "$component"; then
+    printf '%s/%s\n' "$USER_DIR" "$rel"
+  else
+    printf '%s/hosts/%s/settings/%s\n' "$USER_DIR" "$HOST" "$rel"
+  fi
+}
+
+# Seed a missing per-host file from the shared/legacy default so activation
+# never reads a nonexistent path on a fresh host (settings-pull runs first).
+ensure_seed() {
+  local dst="$1" rel="$2" seed="$USER_DIR/$rel"
+  [ -f "$dst" ] && return 0
+  [ "$dst" != "$seed" ] || return 0
+  [ -f "$seed" ] || return 0
+  mkdir -p "$(dirname "$dst")" || return 0
+  cp "$seed" "$dst" && chmod 644 "$dst"
+}
+
+# pull-json <component> <rel> <src...> — copy the first existing source into
+# the component's destination in the repo, atomically, with keys sorted +
+# pretty-printed (stable diffs). Seeds from shared default if no source exists.
 pull_json() {
-  local dst="$1" src="" tmp
-  shift
+  local component="$1" rel="$2"
+  shift 2
+  local dst src="" tmp
+  dst="$(dest_for "$component" "$rel")"
   for f in "$@"; do
     if [ -f "$f" ]; then src="$f"; break; fi
   done
-  [ -n "$src" ] || return 0
+  if [ -z "$src" ]; then
+    ensure_seed "$dst" "$rel"
+    return 0
+  fi
+  mkdir -p "$(dirname "$dst")"
   tmp="$(mktemp "$dst.XXXXXX")"
   if jq -S . "$src" > "$tmp"; then
     chmod 644 "$tmp"
@@ -76,21 +139,28 @@ pull_json() {
   fi
 }
 
-# pull-file <dst> <src...> — like pull-json but for files copied verbatim
-# (TOML, mimeapps.list).
+# pull-file <component> <rel> <src...> — like pull-json but for files copied
+# verbatim (TOML, mimeapps.list).
 pull_file() {
-  local dst="$1" src="" tmp
-  shift
+  local component="$1" rel="$2"
+  shift 2
+  local dst src="" tmp
+  dst="$(dest_for "$component" "$rel")"
   for f in "$@"; do
     if [ -f "$f" ]; then src="$f"; break; fi
   done
-  [ -n "$src" ] || return 0
+  if [ -z "$src" ]; then
+    ensure_seed "$dst" "$rel"
+    return 0
+  fi
+  mkdir -p "$(dirname "$dst")"
   tmp="$(mktemp "$dst.XXXXXX")"
   if cp "$src" "$tmp" && [ -s "$tmp" ]; then
     chmod 644 "$tmp"
     mv "$tmp" "$dst"
   else
     rm -f "$tmp"
+    ensure_seed "$dst" "$rel"
   fi
 }
 
@@ -105,11 +175,13 @@ dconf_dump() {
   fi
 }
 
-# pull-dconf <dst> <dir> [skip-section] — copy a live dconf subtree into the
-# repo as an INI file (loaded back by theme/dconf.nix). skip-section drops
-# one section (used to keep Nautilus window geometry live-only).
+# pull-dconf <component> <rel> <dir> [skip-section] — copy a live dconf subtree
+# into the repo as an INI file. skip-section drops one section (used to keep
+# Nautilus window geometry live-only).
 pull_dconf() {
-  local dst="$1" dir="$2" filter="${3:-}" tmp
+  local component="$1" rel="$2" dir="$3" filter="${4:-}" dst tmp
+  dst="$(dest_for "$component" "$rel")"
+  mkdir -p "$(dirname "$dst")"
   tmp="$(mktemp "$dst.XXXXXX")"
   if dconf_dump "$dir" | awk -v skip="$filter" '
     /^\[/ { skipping = (skip != "" && $0 == skip) }
@@ -125,55 +197,50 @@ pull_dconf() {
       mv "$tmp" "$dst"
     else
       rm -f "$tmp"
+      ensure_seed "$dst" "$rel"
     fi
   else
     rm -f "$tmp"
+    ensure_seed "$dst" "$rel"
     return 1
   fi
 }
 
 pull_dms() {
-  pull_json \
-    "$USER_DIR/desktop/dms/settings.json" \
+  pull_json dms "desktop/dms/settings.json" \
     "$HOME_DIR/.config/dms/settings.json" \
     "$HOME_DIR/.config/DankMaterialShell/settings.json"
 }
 
 pull_openchamber() {
-  pull_json \
-    "$USER_DIR/ai/openchamber/preferences.json" \
+  pull_json openchamber "ai/openchamber/preferences.json" \
     "$HOME_DIR/.config/openchamber/preferences.json"
 }
 
 pull_t3() {
-  local d="$USER_DIR/ai/t3"
-  pull_json "$d/settings.json" "$HOME_DIR/.t3/userdata/settings.json"
-  pull_json "$d/client-settings.json" "$HOME_DIR/.t3/userdata/client-settings.json"
-  pull_json "$d/keybindings.json" "$HOME_DIR/.t3/userdata/keybindings.json"
+  pull_json t3 "ai/t3/settings.json" "$HOME_DIR/.t3/userdata/settings.json"
+  pull_json t3 "ai/t3/client-settings.json" "$HOME_DIR/.t3/userdata/client-settings.json"
+  pull_json t3 "ai/t3/keybindings.json" "$HOME_DIR/.t3/userdata/keybindings.json"
 }
 
 pull_juhradial() {
-  pull_json \
-    "$USER_DIR/services/juhradial/config.json" \
+  pull_json juhradial "services/juhradial/config.json" \
     "$HOME_DIR/.config/juhradial/config.json"
 }
 
 pull_openlogi() {
-  pull_file \
-    "$USER_DIR/services/openlogi/config.toml" \
+  pull_file openlogi "services/openlogi/config.toml" \
     "$HOME_DIR/.config/openlogi/config.toml"
 }
 
 pull_nautilus() {
-  local d="$USER_DIR/theme"
-  pull_dconf "$d/nautilus.dconf" /org/gnome/nautilus/ '[window-state]'
-  pull_dconf "$d/gtk3-file-chooser.dconf" /org/gtk/settings/file-chooser/
-  pull_dconf "$d/gtk4-file-chooser.dconf" /org/gtk/gtk4/settings/file-chooser/
+  pull_dconf nautilus "theme/nautilus.dconf" /org/gnome/nautilus/ '[window-state]'
+  pull_dconf nautilus "theme/gtk3-file-chooser.dconf" /org/gtk/settings/file-chooser/
+  pull_dconf nautilus "theme/gtk4-file-chooser.dconf" /org/gtk/gtk4/settings/file-chooser/
 }
 
 pull_mimeapps() {
-  pull_file \
-    "$USER_DIR/theme/mimeapps.list" \
+  pull_file mimeapps "theme/mimeapps.list" \
     "$HOME_DIR/.config/mimeapps.list" \
     "$HOME_DIR/.local/share/applications/mimeapps.list"
 }
@@ -191,17 +258,29 @@ for arg in "$@"; do
   fi
 done
 
+# A transient failure reading one live app's settings (e.g. a stale D-Bus
+# session or a file caught mid-write) must not abort an entire rebuild; keep
+# the existing repo copy and warn instead.
+run_pull() {
+  local name="$1"
+  shift
+  if ! "$@"; then
+    echo "settings-pull: warning: $name pull failed; keeping existing settings" >&2
+  fi
+}
+
 for target in "${expanded[@]}"; do
   case "$target" in
-    dms) pull_dms ;;
-    openchamber) pull_openchamber ;;
-    t3) pull_t3 ;;
-    juhradial) pull_juhradial ;;
-    openlogi) pull_openlogi ;;
-    nautilus) pull_nautilus ;;
-    mimeapps) pull_mimeapps ;;
+    dms) run_pull dms pull_dms ;;
+    openchamber) run_pull openchamber pull_openchamber ;;
+    t3) run_pull t3 pull_t3 ;;
+    juhradial) run_pull juhradial pull_juhradial ;;
+    openlogi) run_pull openlogi pull_openlogi ;;
+    nautilus) run_pull nautilus pull_nautilus ;;
+    mimeapps) run_pull mimeapps pull_mimeapps ;;
     -h|--help)
       echo "usage: settings-pull [dms|openchamber|t3|juhradial|openlogi|nautilus|mimeapps|all]..."
+      echo "per-host settings: $HOST_DIR/settings/ (shared components: $SHARED_CONF)"
       exit 0
       ;;
     *)

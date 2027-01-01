@@ -10,6 +10,8 @@
     ./hardware
     ./boot
     ./power
+    ./services
+    ./laptop.nix
     ./hardware-configuration.nix
   ];
 

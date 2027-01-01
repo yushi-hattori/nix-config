@@ -20,8 +20,8 @@
     # `home-manager` and `nixos-rebuild` are wrapped in ~/.local/bin (see
     # scripts/bin/) to run `settings-pull` first, so even direct/agent
     # invocations save the live settings before switching.
-    upfw() { cd ${constants.nixConfigDir} && sudo nixos-rebuild switch --flake .#framework13; }
-    uphm() { cd ${constants.nixConfigDir} && home-manager switch --flake .#yhattori@framework13 -b backup && niri msg action load-config-file; }
+    upfw() { cd ${constants.nixConfigDir} && sudo nixos-rebuild switch --flake ".#$(hostname -s)"; }
+    uphm() { cd ${constants.nixConfigDir} && home-manager switch --flake ".#${constants.user.name}@$(hostname -s)" -b backup && niri msg action load-config-file; }
     upall() { upfw && uphm; }
     update-bios() { fwupdmgr refresh --force && fwupdmgr get-updates && fwupdmgr update; }
 
@@ -62,7 +62,8 @@
       echo "  nautilus-pull    copy live Files (Nautilus) + file-chooser settings into the repo"
       echo "  mimeapps-pull    copy live default-app associations into the repo"
       echo "  files-pull       nautilus-pull + mimeapps-pull"
-      echo "  settings-pull    run all pulls above (also runs automatically before home-manager/nixos-rebuild)"
+      echo "  settings-pull    run all pulls above (per-machine; opt a component into shared in hosts/<host>/settings.shared)"
+      echo "                   (also runs automatically before home-manager/nixos-rebuild)"
       echo "  upfw             rebuild system (nixos-rebuild; pulls settings first)"
       echo "  uphm             rebuild home-manager (pulls settings first)"
       echo "  upall           upfw + uphm"

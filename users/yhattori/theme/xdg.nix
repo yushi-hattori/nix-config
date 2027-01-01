@@ -11,7 +11,16 @@
 # symlinked to it). We deliberately don't use xdg.mimeApps here because it
 # generates a read-only store symlink, which would make changing default apps
 # in Files / "Open With" fail or get lost.
-{ constants, pkgs, lib, ... }:
+{
+  constants,
+  pkgs,
+  lib,
+  ...
+}:
+let
+  settings = import ../lib/settings.nix { inherit constants lib; };
+  mimeappsList = settings.path "mimeapps" "theme/mimeapps.list";
+in
 {
   xdg = {
     enable = true;
@@ -24,7 +33,7 @@
 
   home.activation.mimeapps-list = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      "${constants.nixConfigDir}/users/${constants.user.name}/theme/mimeapps.list" \
+      "${mimeappsList}" \
       "$HOME/.config/mimeapps.list"
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -d "$HOME/.local/share/applications"
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/ln -sfn "$HOME/.config/mimeapps.list" "$HOME/.local/share/applications/mimeapps.list"

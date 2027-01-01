@@ -2,10 +2,18 @@
 #
 # Runs on every interactive shell: keybindings, zsh-vi-mode, ~/.env sourcing,
 # the `nd` helper, and micromamba init.
-{ config, pkgs, ... }:
+{
+  config,
+  constants,
+  lib,
+  pkgs,
+  ...
+}:
 {
   programs.zsh.initContent = ''
-    export OLLAMA_API_BASE=http://localhost:11434
+    ${lib.optionalString (constants.host.features.localAi or true) ''
+      export OLLAMA_API_BASE=http://localhost:11434
+    ''}
 
     # Inside zellij, hide the host terminal's identity so tools that probe
     # $TERM_PROGRAM/$GHOSTTY_RESOURCES_DIR don't pick kitty placeholders that

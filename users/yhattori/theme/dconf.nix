@@ -7,9 +7,17 @@
 # the freshly-pulled repo files (so changes made in Files itself survive the
 # live->repo round-trip, like the JSON/TOML app configs). Nautilus window
 # geometry is intentionally left live-only (not tracked).
-{ constants, pkgs, lib, ... }:
+{
+  constants,
+  pkgs,
+  lib,
+  ...
+}:
 let
-  repoDir = "${constants.nixConfigDir}/users/${constants.user.name}/theme";
+  settings = import ../lib/settings.nix { inherit constants lib; };
+  nautilusDconf = settings.path "nautilus" "theme/nautilus.dconf";
+  gtk3FileChooserDconf = settings.path "nautilus" "theme/gtk3-file-chooser.dconf";
+  gtk4FileChooserDconf = settings.path "nautilus" "theme/gtk4-file-chooser.dconf";
 in
 {
   dconf.settings = {
@@ -28,24 +36,28 @@ in
   home.activation = {
     nautilus-dconf = lib.hm.dag.entryAfter [ "writeBoundary" "dconfSettings" "settingsPull" ] ''
       if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
-        $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gnome/nautilus/ < ${repoDir}/nautilus.dconf
+        $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gnome/nautilus/ < ${nautilusDconf}
       else
-        $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gnome/nautilus/ < ${repoDir}/nautilus.dconf
+        $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gnome/nautilus/ < ${nautilusDconf}
       fi
     '';
-    gtk3-file-chooser-dconf = lib.hm.dag.entryAfter [ "writeBoundary" "dconfSettings" "settingsPull" ] ''
-      if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
-        $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gtk/settings/file-chooser/ < ${repoDir}/gtk3-file-chooser.dconf
-      else
-        $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gtk/settings/file-chooser/ < ${repoDir}/gtk3-file-chooser.dconf
-      fi
-    '';
-    gtk4-file-chooser-dconf = lib.hm.dag.entryAfter [ "writeBoundary" "dconfSettings" "settingsPull" ] ''
-      if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
-        $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gtk/gtk4/settings/file-chooser/ < ${repoDir}/gtk4-file-chooser.dconf
-      else
-        $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gtk/gtk4/settings/file-chooser/ < ${repoDir}/gtk4-file-chooser.dconf
-      fi
-    '';
+    gtk3-file-chooser-dconf =
+      lib.hm.dag.entryAfter [ "writeBoundary" "dconfSettings" "settingsPull" ]
+        ''
+          if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
+            $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gtk/settings/file-chooser/ < ${gtk3FileChooserDconf}
+          else
+            $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gtk/settings/file-chooser/ < ${gtk3FileChooserDconf}
+          fi
+        '';
+    gtk4-file-chooser-dconf =
+      lib.hm.dag.entryAfter [ "writeBoundary" "dconfSettings" "settingsPull" ]
+        ''
+          if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
+            $DRY_RUN_CMD ${pkgs.dconf}/bin/dconf load /org/gtk/gtk4/settings/file-chooser/ < ${gtk4FileChooserDconf}
+          else
+            $DRY_RUN_CMD ${pkgs.dbus}/bin/dbus-run-session -- ${pkgs.dconf}/bin/dconf load /org/gtk/gtk4/settings/file-chooser/ < ${gtk4FileChooserDconf}
+          fi
+        '';
   };
 }

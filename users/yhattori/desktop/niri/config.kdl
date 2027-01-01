@@ -3,11 +3,11 @@
 // center-focused-column toggle (see toggle_center.sh). Toggled at runtime.
 include "centering.kdl"
 
-// Generated at login: pins render-drm-device to the eGPU when an enclosure is
-// attached (see ~/.zprofile). On a cold boot the iGPU registers first and niri
-// would otherwise pick it as the primary render node, forcing every frame
-// through a cross-GPU copy iGPU -> eGPU (~140 FPS instead of ~250). Empty on
-// mobile boots so niri renders on the iGPU as normal.
+// Host-specific monitor/workspace rules (written by the host home module).
+include optional=true "host.kdl"
+
+// Optional render-GPU pin generated at login (used by the framework13 eGPU
+// helper; absent on single-GPU machines).
 include optional=true "render-gpu.kdl"
 
 input {
@@ -53,8 +53,6 @@ spawn-at-startup "systemctl" "--user" "import-environment" "DISPLAY" "WAYLAND_DI
 spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
 spawn-at-startup "systemctl" "--user" "start" "graphical-session.target"
 spawn-at-startup "niri-fullscreen-inhibit"
-// Discord, Beeper and Nimbra on the vertical monitor, stacked in one column.
-spawn-at-startup "messages" "--startup"
 // Resident nwg-drawer instance (the categorized app grid, opened with Mod+Space).
 // -r keeps it in memory so the grid opens instantly; -wm niri launches chosen
 // apps through `niri msg action spawn` so they inherit niri's environment.
@@ -75,29 +73,8 @@ window-rule {
     clip-to-geometry true
 }
 
-// Dedicated "messages" workspace on the vertical monitor (Dell S2721D) for
-// the stacked Discord / Beeper / Nimbra layout. Named so the workspace survives
-// when the monitor is unplugged and the helper can address it from any monitor.
-workspace "messages" {
-    open-on-output "Dell Inc. DELL S2721D 1PVGP43"
-}
-
-window-rule {
-    match app-id=r#"^(discord-ptb|Beeper|com\.riangle\.nimbra)$"#
-    open-on-workspace "messages"
-    default-column-width { proportion 1.0; }
-}
-
-// Main-monitor workspaces: "default" (T3 Code | Zen) above "gaming"
-// (Steam | Spotify), each window 75% wide in a side-by-side row.
-workspace "default" {
-    open-on-output "Dell Inc. DELL S2721DGF FVM4093"
-}
-
-workspace "gaming" {
-    open-on-output "Dell Inc. DELL S2721DGF FVM4093"
-}
-
+// Named workspaces for the main-monitor layouts (T3 Code | Zen, Steam |
+// Spotify). Per-host output bindings live in host.kdl.
 window-rule {
     match app-id=r#"^(com\.t3tools\.T3Code|zen-twilight)$"#
     open-on-workspace "default"
@@ -286,9 +263,6 @@ binds {
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
     Mod+Shift+P { power-off-monitors; }
 
-    // Re-enable the laptop panel before undocking the eGPU, so the desktop has
-    // a display to fall back on when the external monitors drop with the cable.
-    Mod+Shift+D { spawn "niri" "msg" "output" "eDP-1" "on"; }
 }
 
 // DMS-generated config (written at runtime; optional so niri tolerates a

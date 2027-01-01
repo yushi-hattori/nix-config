@@ -15,8 +15,15 @@
 # before every rebuild, and the activation writes it back as a real writable
 # file from the freshly-pulled repo copy (JuhRadial rewrites it at runtime).
 # UI changes are preserved verbatim.
-{ pkgs, lib, inputs, constants, ... }:
+{
+  pkgs,
+  lib,
+  inputs,
+  constants,
+  ...
+}:
 let
+  settings = import ../lib/settings.nix { inherit constants lib; };
   juhradial = pkgs.juhradial-mx-patched;
 
   gtkRuntimeLibs = with pkgs; [
@@ -31,11 +38,13 @@ let
     harfbuzz
   ];
 
-  pythonEnv = pkgs.python3.withPackages (ps: with ps; [
-    pyqt6
-    pygobject3
-    pycairo
-  ]);
+  pythonEnv = pkgs.python3.withPackages (
+    ps: with ps; [
+      pyqt6
+      pygobject3
+      pycairo
+    ]
+  );
 
   typelibPath = lib.makeSearchPath "lib/girepository-1.0" gtkRuntimeLibs;
   qtPluginPath = lib.makeSearchPath "lib/qt-6/plugins" [
@@ -49,7 +58,9 @@ let
     runtimeInputs = [ pythonEnv ];
     text = ''
       export GDK_BACKEND="''${GDK_BACKEND:-wayland}"
-      export LD_LIBRARY_PATH="${lib.makeLibraryPath [ pkgs.gtk4-layer-shell ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      export LD_LIBRARY_PATH="${
+        lib.makeLibraryPath [ pkgs.gtk4-layer-shell ]
+      }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       export GI_TYPELIB_PATH="${typelibPath}"
       export QT_PLUGIN_PATH="${qtPluginPath}"
       export PYTHONPATH="${juhradial}/share/juhradial''${PYTHONPATH:+:$PYTHONPATH}"
@@ -63,7 +74,12 @@ let
   # would otherwise stay behind.
   juhradial-launch = pkgs.writeShellApplication {
     name = "juhradial-launch";
-    runtimeInputs = [ pkgs.systemd pkgs.niri pkgs.jq pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.systemd
+      pkgs.niri
+      pkgs.jq
+      pkgs.coreutils
+    ];
     text = ''
       app_id="$1"
       shift
@@ -91,7 +107,10 @@ in
   systemd.user.services.juhradial-overlay = {
     Unit = {
       Description = "JuhRadial MX radial menu overlay";
-      After = [ "graphical-session.target" "juhradialmx-daemon.service" ];
+      After = [
+        "graphical-session.target"
+        "juhradialmx-daemon.service"
+      ];
       PartOf = [ "graphical-session.target" ];
     };
 
@@ -126,7 +145,7 @@ in
 
   home.activation.juhradial-config = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      "${constants.nixConfigDir}/users/${constants.user.name}/services/juhradial/config.json" \
+      "${settings.path "juhradial" "services/juhradial/config.json"}" \
       "$HOME/.config/juhradial/config.json"
   '';
 

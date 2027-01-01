@@ -10,7 +10,15 @@
 # ./openlogi/config.toml before every rebuild, and the activation writes it back
 # as a real writable file from the freshly-pulled repo copy (OpenLogi rewrites
 # it at runtime). Whatever is set in the app's UI is preserved verbatim.
-{ pkgs, lib, constants, ... }:
+{
+  pkgs,
+  lib,
+  constants,
+  ...
+}:
+let
+  settings = import ../lib/settings.nix { inherit constants lib; };
+in
 {
   systemd.user.services.openlogi-agent = {
     Unit = {
@@ -32,7 +40,7 @@
 
   home.activation.openlogi-config = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 \
-      "${constants.nixConfigDir}/users/${constants.user.name}/services/openlogi/config.toml" \
+      "${settings.path "openlogi" "services/openlogi/config.toml"}" \
       "$HOME/.config/openlogi/config.toml"
   '';
 }

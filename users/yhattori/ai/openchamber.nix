@@ -15,8 +15,15 @@
 # `settings.json` is instance state (projects + lastOpenedAt, window state) and
 # `relay-identity.json` / `git-credential-endpoint.json` hold secrets, so those
 # stay live-only.
-{ constants, pkgs, lib, ... }:
+{
+  constants,
+  pkgs,
+  lib,
+  ...
+}:
 let
+  settings = import ../lib/settings.nix { inherit constants lib; };
+
   # Declarative overrides, re-applied on top of the pulled profile after every
   # rebuild so they survive the live->repo round-trip. Add any key you want
   # pinned here; everything else is taken verbatim from the pull.
@@ -27,14 +34,16 @@ in
 {
   home.packages = [ pkgs.openchamber-desktop ];
 
-  home.activation.openchamber-preferences = lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ] ''
-    oc_tmp="$(${pkgs.coreutils}/bin/mktemp)"
-    ${pkgs.jq}/bin/jq --argjson overrides '${builtins.toJSON overrides}' '
-      .fields = ((.fields // {})
-        | reduce ($overrides | to_entries[]) as $e (.;
-            .[$e.key] = ((.[$e.key] // {}) + {value: $e.value})))
-    ' "${constants.nixConfigDir}/users/${constants.user.name}/ai/openchamber/preferences.json" > "$oc_tmp"
-    $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$oc_tmp" "$HOME/.config/openchamber/preferences.json"
-    ${pkgs.coreutils}/bin/rm -f "$oc_tmp"
-  '';
+  home.activation.openchamber-preferences =
+    lib.hm.dag.entryAfter [ "writeBoundary" "settingsPull" ]
+      ''
+        oc_tmp="$(${pkgs.coreutils}/bin/mktemp)"
+        ${pkgs.jq}/bin/jq --argjson overrides '${builtins.toJSON overrides}' '
+          .fields = ((.fields // {})
+            | reduce ($overrides | to_entries[]) as $e (.;
+                .[$e.key] = ((.[$e.key] // {}) + {value: $e.value})))
+        ' "${settings.path "openchamber" "ai/openchamber/preferences.json"}" > "$oc_tmp"
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$oc_tmp" "$HOME/.config/openchamber/preferences.json"
+        ${pkgs.coreutils}/bin/rm -f "$oc_tmp"
+      '';
 }

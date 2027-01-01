@@ -1,0 +1,7 @@
+# Components whose settings should be SHARED with other machines via the
+# common paths under users/yhattori/ instead of this host's
+# hosts/mediacenter/settings/ folder.
+#
+# One component per line (or "all"). Valid components:
+#   dms openchamber t3 juhradial openlogi nautilus mimeapps all
+# Empty = every component is saved per-machine (default).

@@ -12,7 +12,7 @@
 # with an active port stays active too — the hub needs no rule of its own.
 # This rule re-fires on dock replug / re-enumeration. Note TLP's USB autosuspend
 # udev helper normally runs after rules and forces `auto` back on, so this is
-# paired with USB_DENYLIST in shared/services/tlp.nix (the actual safeguard).
+# paired with USB_DENYLIST in machines/framework13/services/tlp.nix (the actual safeguard).
 #
 # Preferred over `usbcore.autosuspend=-1` so the rest of the USB tree
 # (fingerprint reader, receivers, webcam) keeps its normal power management.

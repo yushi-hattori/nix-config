@@ -80,42 +80,91 @@
   };
 
   outputs =
-    { nixpkgs, home-manager, lanzaboote, ... }@inputs:
+    {
+      nixpkgs,
+      home-manager,
+      lanzaboote,
+      ...
+    }@inputs:
     let
+      lib = nixpkgs.lib;
       constants = import ./constants.nix;
       overlays = import ./overlays { inherit inputs; };
+      hostNames = builtins.attrNames constants.hosts;
+
+      # Per-host constants: shared values plus the host's own entry. Modules
+      # keep reading `constants.hostname` / `constants.user` as before.
+      mkConstants =
+        hostname:
+        constants
+        // {
+          inherit hostname;
+          host = constants.hosts.${hostname};
+        };
+
+      homeOverlays = [
+        overlays.stable-packages
+        overlays.nmtui-go
+        overlays.openchamber
+        overlays.juhradial-mx
+        overlays.qtengine
+        overlays.t3code-nightly
+        inputs.antigravity-nix.overlays.default
+      ];
     in
     {
-      nixosConfigurations.${constants.hostname} = nixpkgs.lib.nixosSystem {
-        system = constants.system;
-        specialArgs = { inherit inputs constants; };
-        modules = [
-          lanzaboote.nixosModules.lanzaboote
-          ./nixos/machines/${constants.hostname}
-          {
-            nixpkgs.config.allowUnfree = true;
-            nixpkgs.overlays = [ overlays.openchamber overlays.juhradial-mx overlays.xwayland-satellite-dark ];
-          }
-        ];
-      };
-
-      homeConfigurations."${constants.user.name}@${constants.hostname}" =
-        home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            system = constants.system;
-            config.allowUnfree = true;
-            overlays = [
-              overlays.stable-packages
-              overlays.nmtui-go
-              overlays.openchamber
-              overlays.juhradial-mx
-              overlays.qtengine
-              overlays.t3code-nightly
-              inputs.antigravity-nix.overlays.default
-            ];
+      nixosConfigurations = lib.genAttrs hostNames (
+        hostname:
+        let
+          host = constants.hosts.${hostname};
+          c = mkConstants hostname;
+        in
+        nixpkgs.lib.nixosSystem {
+          system = constants.system;
+          specialArgs = {
+            inherit inputs;
+            constants = c;
           };
-          extraSpecialArgs = { inherit inputs constants; };
-          modules = [ ./users/${constants.user.name} ];
-        };
+          modules = [
+            ./nixos/machines/${hostname}
+            {
+              nixpkgs.config.allowUnfree = true;
+              nixpkgs.overlays = [
+                overlays.openchamber
+                overlays.juhradial-mx
+                overlays.xwayland-satellite-dark
+              ];
+            }
+          ]
+          ++ lib.optional (host.lanzaboote or false) lanzaboote.nixosModules.lanzaboote;
+        }
+      );
+
+      homeConfigurations = lib.listToAttrs (
+        map (
+          hostname:
+          let
+            c = mkConstants hostname;
+            hostModule = ./users/${constants.user.name}/hosts/${hostname}.nix;
+          in
+          lib.nameValuePair "${constants.user.name}@${hostname}" (
+            home-manager.lib.homeManagerConfiguration {
+              pkgs = import nixpkgs {
+                system = constants.system;
+                config.allowUnfree = true;
+                overlays = homeOverlays;
+              };
+              extraSpecialArgs = {
+                inherit inputs;
+                constants = c;
+              };
+              modules = [
+                ./users/${constants.user.name}
+              ]
+              ++ lib.optional (builtins.pathExists hostModule) hostModule;
+            }
+          )
+        ) hostNames
+      );
     };
 }
