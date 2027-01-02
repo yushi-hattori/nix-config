@@ -133,10 +133,6 @@
       "rightWidgets": [
         {
           "enabled": true,
-          "id": "gpuStatus"
-        },
-        {
-          "enabled": true,
           "id": "systemTray"
         },
         {
@@ -145,14 +141,6 @@
         },
         "clipboard",
         "notificationButton",
-        {
-          "batteryStyle": "solid",
-          "enabled": true,
-          "id": "battery",
-          "showBatteryPercentOnlyOnBattery": false,
-          "showBatteryPowerCharging": false,
-          "showBatteryTime": true
-        },
         {
           "controlCenterGroupOrder": [
             "network",
@@ -322,7 +310,6 @@
         "cpuUsage",
         "memUsage",
         "notificationButton",
-        "battery",
         {
           "enabled": true,
           "id": "controlCenterButton",
@@ -602,7 +589,7 @@
       ]
     }
   ],
-  "enableFprint": true,
+  "enableFprint": false,
   "fadeToDpmsGracePeriod": 30,
   "fadeToLockGracePeriod": 30,
   "focusFollowsMouse": 0,
@@ -851,12 +838,7 @@
     "restart",
     "softreboot"
   ],
-  "powerMenuBootEntries": [
-    {
-      "id": "0000",
-      "label": "Windows Boot Manager"
-    }
-  ],
+  "powerMenuBootEntries": [],
   "powerMenuDefaultAction": "suspend",
   "radiusStrength": 15,
   "registryThemeVariants": {

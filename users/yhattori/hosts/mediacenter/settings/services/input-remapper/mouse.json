@@ -1,0 +1,72 @@
+[
+  {
+    "deadzone": 0.15,
+    "expo": 0.5,
+    "gain": 0.5,
+    "input_combination": [
+      {
+        "code": 3,
+        "type": 3
+      }
+    ],
+    "output_code": 0,
+    "output_type": 2,
+    "rel_rate": 60,
+    "target_uinput": "mouse"
+  },
+  {
+    "deadzone": 0.15,
+    "expo": 0.5,
+    "gain": 0.5,
+    "input_combination": [
+      {
+        "code": 4,
+        "type": 3
+      }
+    ],
+    "output_code": 1,
+    "output_type": 2,
+    "rel_rate": 60,
+    "target_uinput": "mouse"
+  },
+  {
+    "input_combination": [
+      {
+        "code": 304,
+        "type": 1
+      }
+    ],
+    "output_symbol": "BTN_LEFT",
+    "target_uinput": "mouse"
+  },
+  {
+    "input_combination": [
+      {
+        "code": 305,
+        "type": 1
+      }
+    ],
+    "output_symbol": "BTN_RIGHT",
+    "target_uinput": "mouse"
+  },
+  {
+    "input_combination": [
+      {
+        "code": 310,
+        "type": 1
+      }
+    ],
+    "output_symbol": "wheel(up, 4)",
+    "target_uinput": "mouse"
+  },
+  {
+    "input_combination": [
+      {
+        "code": 311,
+        "type": 1
+      }
+    ],
+    "output_symbol": "wheel(down, 4)",
+    "target_uinput": "mouse"
+  }
+]

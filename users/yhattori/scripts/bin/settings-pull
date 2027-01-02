@@ -13,7 +13,7 @@
 # to the shared path users/yhattori/<rel> (and all hosts opting in read it).
 #
 # Usage: settings-pull [component...]
-# Components: dms openchamber t3 juhradial openlogi nautilus mimeapps
+# Components: dms openchamber t3 juhradial openlogi input-remapper nautilus mimeapps
 # No arguments (or "all") runs every component.
 set -euo pipefail
 
@@ -233,6 +233,13 @@ pull_openlogi() {
     "$HOME_DIR/.config/openlogi/config.toml"
 }
 
+pull_input_remapper() {
+  pull_json input-remapper "services/input-remapper/config.json" \
+    "$HOME_DIR/.config/input-remapper-2/config.json"
+  pull_json input-remapper "services/input-remapper/mouse.json" \
+    "$HOME_DIR/.config/input-remapper-2/presets/Microsoft Xbox Controller/mouse.json"
+}
+
 pull_nautilus() {
   pull_dconf nautilus "theme/nautilus.dconf" /org/gnome/nautilus/ '[window-state]'
   pull_dconf nautilus "theme/gtk3-file-chooser.dconf" /org/gtk/settings/file-chooser/
@@ -252,7 +259,7 @@ fi
 expanded=()
 for arg in "$@"; do
   if [ "$arg" = all ]; then
-    expanded+=(dms openchamber t3 juhradial openlogi nautilus mimeapps)
+    expanded+=(dms openchamber t3 juhradial openlogi input-remapper nautilus mimeapps)
   else
     expanded+=("$arg")
   fi
@@ -276,10 +283,11 @@ for target in "${expanded[@]}"; do
     t3) run_pull t3 pull_t3 ;;
     juhradial) run_pull juhradial pull_juhradial ;;
     openlogi) run_pull openlogi pull_openlogi ;;
+    input-remapper) run_pull input-remapper pull_input_remapper ;;
     nautilus) run_pull nautilus pull_nautilus ;;
     mimeapps) run_pull mimeapps pull_mimeapps ;;
     -h|--help)
-      echo "usage: settings-pull [dms|openchamber|t3|juhradial|openlogi|nautilus|mimeapps|all]..."
+      echo "usage: settings-pull [dms|openchamber|t3|juhradial|openlogi|input-remapper|nautilus|mimeapps|all]..."
       echo "per-host settings: $HOST_DIR/settings/ (shared components: $SHARED_CONF)"
       exit 0
       ;;

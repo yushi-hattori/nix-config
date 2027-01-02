@@ -1,0 +1,6 @@
+{
+  "autoload": {
+    "Microsoft Xbox Controller": "mouse"
+  },
+  "version": "2.2.1"
+}

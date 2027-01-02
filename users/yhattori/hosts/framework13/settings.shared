@@ -3,5 +3,5 @@
 # hosts/framework13/settings/ folder.
 #
 # One component per line (or "all"). Valid components:
-#   dms openchamber t3 juhradial openlogi nautilus mimeapps all
+#   dms openchamber t3 juhradial openlogi input-remapper nautilus mimeapps all
 # Empty = every component is saved per-machine (default).
