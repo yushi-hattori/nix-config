@@ -14,5 +14,6 @@
     ./converseen.nix
     ./nimbra.nix
     ./beeper.nix
+    ./vyse-tv.nix
   ];
 }

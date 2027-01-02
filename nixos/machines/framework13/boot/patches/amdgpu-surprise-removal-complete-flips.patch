@@ -1,0 +1,44 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -37,6 +37,7 @@
+ #include <linux/pci-p2pdma.h>
+ #include <linux/apple-gmux.h>
+ #include <linux/nospec.h>
++#include <linux/completion.h>
+ 
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_client_event.h>
+@@ -4315,6 +4316,33 @@
+ 	/* disable all interrupts */
+ 	amdgpu_irq_disable_all(adev);
+ 	if (adev->mode_info.mode_config_initialized) {
++		struct drm_device *ddev = adev_to_drm(adev);
++
++		/*
++		 * On a surprise hot-unplug the GPU is gone and the
++		 * page-flip/vblank IRQs never fire, so pending commit
++		 * completions are never signalled. Complete them now so the
++		 * atomic shutdown and the later drm_crtc_commit_wait()
++		 * teardown don't block for 10s per CRTC (leaving the
++		 * compositor unable to restart / black screen).
++		 */
++		if (pci_dev_is_disconnected(adev->pdev)) {
++			struct drm_crtc *crtc;
++
++			drm_for_each_crtc(crtc, ddev) {
++				struct drm_crtc_commit *commit;
++				unsigned long flags;
++
++				spin_lock_irqsave(&crtc->commit_lock, flags);
++				list_for_each_entry(commit, &crtc->commit_list,
++						    commit_entry) {
++					complete_all(&commit->hw_done);
++					complete_all(&commit->flip_done);
++				}
++				spin_unlock_irqrestore(&crtc->commit_lock, flags);
++			}
++		}
++
+ 		if (!drm_drv_uses_atomic_modeset(adev_to_drm(adev)))
+ 			drm_helper_force_disable_all(adev_to_drm(adev));
+ 		else

@@ -55,6 +55,17 @@ in
       name = "amdgpu-dmub-d3cold-resume-fix";
       patch = ./patches/amdgpu-dmub-d3cold-resume-fix.patch;
     }
+
+    # Surprise eGPU hot-unplug leaves the compositor on a black screen:
+    # the GPU is gone so page-flip/vblank IRQs never fire, and the pending
+    # drm_crtc_commit hw_done/flip_done completions are never signalled.
+    # drm_atomic_helper_shutdown() + drm_crtc_commit_wait() teardown then
+    # block 10s per CRTC, so niri can't restart. Complete the pending
+    # commits when the PCI device is disconnected so teardown returns fast.
+    {
+      name = "amdgpu-surprise-removal-complete-flips";
+      patch = ./patches/amdgpu-surprise-removal-complete-flips.patch;
+    }
   ];
 
 

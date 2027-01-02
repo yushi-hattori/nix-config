@@ -10,6 +10,7 @@
     ./hardware
     ./boot
     ./storage.nix
+    ./apps.nix
     ./hardware-configuration.nix
   ];
 
