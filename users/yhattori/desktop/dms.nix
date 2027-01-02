@@ -15,6 +15,7 @@
 {
   inputs,
   constants,
+  config,
   pkgs,
   lib,
   ...
@@ -84,6 +85,40 @@ in
       "${settings.path "dms" "desktop/dms/settings.json"}" > "$dms_tmp"
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m644 "$dms_tmp" "$HOME/.config/dms/settings.json"
     ${pkgs.coreutils}/bin/rm -f "$dms_tmp"
+  '';
+
+  # DMS's launcher bind lives in ~/.config/niri/dms/binds.kdl, which DMS can
+  # leave empty on a fresh profile. Seed Ctrl+Space declaratively via the DMS
+  # CLI so DMS-managed keybinds are preserved. niri-fullscreen-inhibit blanks
+  # this file for fullscreen games so Ctrl+Space passes through to them.
+  home.activation.dms-niri-binds = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        # Headless/SSH activations do not inherit the session bus; point DMS CLI at
+        # the user manager so seeding the keybind still works.
+        _dms_env=()
+        if [ -S "/run/user/$UID/bus" ]; then
+          _dms_env+=("XDG_RUNTIME_DIR=/run/user/$UID" "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$UID/bus")
+        fi
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/env "''${_dms_env[@]}" \
+          ${config.programs.dank-material-shell.package}/bin/dms keybinds set niri \
+          "Ctrl+Space" "spawn dms ipc call spotlight toggle" --desc "Launcher" >/dev/null 2>&1 || true
+
+        # Fallback for a fresh profile / stopped DMS: write the bind directly if the
+        # generated file is still missing or empty.
+        binds_dir="$HOME/.config/niri/dms"
+        binds_file="$binds_dir/binds.kdl"
+        if [ ! -s "$binds_file" ]; then
+          $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$binds_dir"
+          $DRY_RUN_CMD ${pkgs.coreutils}/bin/cat > "$binds_file" <<'EOF'
+    binds {
+        Ctrl+Space hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    }
+    EOF
+        fi
+
+        _niri_sock="$(${pkgs.coreutils}/bin/ls /run/user/$UID/niri.*.sock 2>/dev/null | ${pkgs.coreutils}/bin/head -n1 || true)"
+        if [ -n "$_niri_sock" ]; then
+          $DRY_RUN_CMD NIRI_SOCKET="$_niri_sock" ${pkgs.niri}/bin/niri msg action load-config-file >/dev/null 2>&1 || true
+        fi
   '';
 
   # Bar button that opens nwg-drawer (the categorized app grid), plus the

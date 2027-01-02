@@ -9,6 +9,7 @@
     ./networking.nix
     ./hardware
     ./boot
+    ./storage.nix
     ./hardware-configuration.nix
   ];
 
